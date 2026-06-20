@@ -1,50 +1,41 @@
-# Welcome to your Expo app 👋
+# 🕉️ Panchang — Hindu Calendar
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A modern, astronomically-accurate **Hindu calendar & Panchang** app built with Expo / React Native. Tithi, nakshatra, festivals, muhurats, grahas, an interactive 3D solar system, and kundli — wrapped in a cosmic, gold-accented UI.
 
-## Get started
+## ✨ Features
 
-1. Install dependencies
+- **Today** — live panchang: tithi, nakshatra, yoga, karana, vara, paksha, lunar month, ritu, samvat, sunrise/sunset, moonrise/moonset, an accurate SVG moon phase, the Sun's rashi and the next Sankranti.
+- **Calendar** — Hindu-month (amanta) view with a moon-phase per tithi, plus a mixed English+Hindu grid. Festivals & Ekadashi marked.
+- **Festivals** — accurate, observance-rule-based dates (sunrise / madhyahna / pradosh / nishita / aparahna), with named Ekadashis (Nirjala, Kamika, Mokshada…), vrats and Sankrantis.
+- **Muhurat** — Rahu Kaal, Yamaganda, Gulika, Abhijit, Brahma Muhurat, day/night Choghadiya, planetary Hora and auspicious yogas (Sarvartha Siddhi, Ravi/Guru Pushya…).
+- **Cosmos** — an interactive **3D solar system** (drag to rotate, pinch to zoom) with real planet positions, the live Navagraha table, and tap-for-details on each graha.
+- **Kundli** — janma kundli (North-Indian chart) with Lagna, grahas in houses, and a daily transit panel (Chandra Bala & Tara Bala).
 
-   ```bash
-   npm install
-   ```
+## 🔭 Accuracy
 
-2. Start the app
+- **Lunar month & Adhik Maas** are computed from new-moon instants + solar sankrantis (not the library's month field), so leap months are handled correctly.
+- **Graha positions** use Schlyter's orbital elements → sidereal (Lahiri); validated against real ephemeris transits. Reliable for rashi/nakshatra (~1° — not Swiss-Ephemeris grade; the UI discloses this).
+- Festival dates follow proper tithi-at-observance-time conventions, validated against published panchangs.
 
-   ```bash
-   npx expo start
-   ```
+## 🛠️ Tech
 
-In the output, you'll find options to open the app in a
+React Native · Expo (SDK 54) · Expo Router · TypeScript · react-native-reanimated · react-native-svg · expo-gl + three.js · suncalc · mhah-panchang.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## 🚀 Run
 
 ```bash
-npm run reset-project
+npm install
+npx expo start            # dev (Expo Go for JS-only screens)
+
+# Native build (for the 3D, custom icon/splash, etc.)
+npx expo prebuild
+npx expo run:android      # or run:ios
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Regenerate the app icon / splash artwork: `node scripts/gen-icons.js` (needs `sharp`).
 
-## Learn more
+## 🙏 Credits
 
-To learn more about developing your project with Expo, look at the following resources:
+Built with devotion by **Khilan Patel**. Free & ad-free.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+> Calculations are astronomical approximations for general guidance. For ceremonies and important muhurats, consult a qualified pandit and your regional panchang.
