@@ -12,7 +12,7 @@
  */
 import { getEkadashiInfo } from './ekadashi';
 import { addDays, isSameDay, startOfDay } from './format';
-import { getObservanceMoments, lunarAt, Observance } from './panchang';
+import { getObservanceMoments, getTithiAtSunrise, lunarAt, Observance } from './panchang';
 
 export type FestivalCategory = 'major' | 'vrat' | 'jayanti' | 'regional' | 'solar';
 
@@ -38,6 +38,9 @@ type LunarRule = Festival & {
   // Tie-break when the tithi qualifies on two consecutive days (default 'first';
   // Yama Dwitiya / Bhai Dooj takes the later 'last' day).
   prefer?: 'first' | 'last';
+  // If this tithi is kshaya (skipped), observe on the day AFTER (where it ends)
+  // instead of the day it begins — keeps Tulsi Vivah after Dev Uthani.
+  kshayaNext?: boolean;
 };
 
 type SolarRule = Festival & { month: number; day: number };
@@ -77,7 +80,7 @@ const LUNAR_RULES: LunarRule[] = [
   { id: 'govardhan', name: 'Govardhan Puja', emoji: '⛰️', category: 'major', masa: 'Kartika', paksha: 'shukla', tithi: 1, observance: 'sunrise', deity: 'Krishna', description: 'Worship of Govardhan hill lifted by Krishna.', significance: 'Gratitude to nature and divine protection.' },
   { id: 'bhai-dooj', name: 'Bhai Dooj', emoji: '🫶', category: 'major', masa: 'Kartika', paksha: 'shukla', tithi: 2, observance: 'aparahna', prefer: 'last', description: 'Sisters pray for their brothers’ long life (Yama Dwitiya, aparahna).', significance: 'The bond between siblings.' },
   { id: 'chhath', name: 'Chhath Puja', emoji: '🌅', category: 'major', masa: 'Kartika', paksha: 'shukla', tithi: 6, observance: 'sunrise', deity: 'Surya', description: 'Worship of the Sun God on river banks.', significance: 'Gratitude to the sun for sustaining life.' },
-  { id: 'tulsi-vivah', name: 'Tulsi Vivah', emoji: '🌿', category: 'major', masa: 'Kartika', paksha: 'shukla', tithi: 12, observance: 'pradosh', deity: 'Vishnu & Tulsi', description: 'Ceremonial marriage of Tulsi to Lord Vishnu.', significance: 'Marks the start of the wedding season.' },
+  { id: 'tulsi-vivah', name: 'Tulsi Vivah', emoji: '🌿', category: 'major', masa: 'Kartika', paksha: 'shukla', tithi: 12, observance: 'sunrise', kshayaNext: true, deity: 'Vishnu & Tulsi', description: 'Ceremonial marriage of Tulsi to Lord Vishnu, the day after Dev Uthani.', significance: 'Marks the start of the wedding season.' },
   { id: 'kartik-purnima', name: 'Kartik Purnima / Dev Diwali', emoji: '✨', category: 'major', masa: 'Kartika', paksha: 'shukla', tithi: 15, observance: 'sunrise', deity: 'Vishnu & Shiva', description: 'The Diwali of the gods, celebrated in Varanasi.', significance: 'Highly sacred for holy dips and lamp offerings.' },
   // Margashirsha
   { id: 'gita-jayanti', name: 'Gita Jayanti', emoji: '📖', category: 'jayanti', masa: 'Margashirsha', paksha: 'shukla', tithi: 11, observance: 'sunrise', deity: 'Krishna', description: 'The day the Bhagavad Gita was revealed to Arjuna.', significance: 'The eternal wisdom of dharma and yoga.' },
@@ -146,6 +149,19 @@ export function getFestivals(start: Date, end: Date, lat: number, lng: number): 
       if (r.observance === 'sunrise') {
         if (udaya) {
           candidates.push({ rule: r, date: new Date(cur), strong: true, override: dynamicFestival(r, atSunrise.masa, atSunrise.isShukla) });
+        } else if (
+          // Kshaya tithi: the target is skipped at every sunrise (e.g. an
+          // Ekadashi that begins after sunrise and ends before the next).
+          // Detect it on the preceding (tithi-1) day and observe it there.
+          atSunrise.tithiNum === r.tithi - 1 &&
+          pakshaMatches(r.paksha, atSunrise.isShukla) &&
+          masaOk
+        ) {
+          const next = getTithiAtSunrise(addDays(cur, 1), lat, lng);
+          if (next.tithiNum === r.tithi + 1 && next.isShukla === atSunrise.isShukla) {
+            const obsDate = r.kshayaNext ? addDays(cur, 1) : new Date(cur);
+            candidates.push({ rule: r, date: obsDate, strong: false, override: dynamicFestival(r, atSunrise.masa, atSunrise.isShukla) });
+          }
         }
         continue;
       }

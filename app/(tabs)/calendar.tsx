@@ -9,7 +9,7 @@ import { colors, radius, spacing, type } from '../../constants/theme';
 import { useSettings } from '../../context/SettingsContext';
 import { getFestivals } from '../../lib/festivals';
 import { addDays, dayMonth, isSameDay, monthYear } from '../../lib/format';
-import { getLunarDay, getLunarMonthRange } from '../../lib/panchang';
+import { getLunarMonthRange, getTithiAtSunrise } from '../../lib/panchang';
 import { dateKey } from './index';
 
 const WEEK = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -32,10 +32,8 @@ function illumFromTithi(tithiNum: number, isShukla: boolean): number {
   return (1 - Math.cos((lunarDay / 30) * Math.PI * 2)) / 2;
 }
 
-function makeCell(date: Date, lat: number, lng: number, festDays: Set<string>): Cell {
-  const noon = new Date(date);
-  noon.setHours(12, 0, 0, 0);
-  const { tithiNum, isShukla } = getLunarDay(noon, lat, lng);
+function makeCell(date: Date, lat: number, lng: number, festDays: Set<string>, ekadashiDays: Set<string>): Cell {
+  const { tithiNum, isShukla } = getTithiAtSunrise(date, lat, lng);
   return {
     date,
     tithiNum,
@@ -43,9 +41,32 @@ function makeCell(date: Date, lat: number, lng: number, festDays: Set<string>): 
     illum: illumFromTithi(tithiNum, isShukla),
     isPurnima: tithiNum === 15 && isShukla,
     isAmavasya: tithiNum === 15 && !isShukla,
-    isEkadashi: tithiNum === 11,
+    // Use the festival engine's Ekadashi days (kshaya-aware) rather than the
+    // raw sunrise tithi, so a skipped Ekadashi (e.g. Dev Uthani) is still shown.
+    isEkadashi: ekadashiDays.has(dateKey(date)),
     hasFestival: festDays.has(dateKey(date)),
   };
+}
+
+// Cache the heavy per-day computation so revisiting a month (toggling back and
+// forth) is instant instead of recomputing all the astronomy each time.
+const cellCache = new Map<string, Cell[]>();
+
+function cachedCells(key: string, start: Date, end: Date, lat: number, lng: number): Cell[] {
+  const cached = cellCache.get(key);
+  if (cached) return cached;
+  const fests = getFestivals(start, end, lat, lng);
+  const festDays = new Set(fests.filter((f) => f.category !== 'vrat').map((f) => dateKey(f.date)));
+  const ekadashiDays = new Set(fests.filter((f) => f.id === 'ekadashi').map((f) => dateKey(f.date)));
+  const cells: Cell[] = [];
+  let cur = new Date(start);
+  while (cur <= end) {
+    cells.push(makeCell(new Date(cur), lat, lng, festDays, ekadashiDays));
+    cur = addDays(cur, 1);
+  }
+  cellCache.set(key, cells);
+  if (cellCache.size > 48) cellCache.delete(cellCache.keys().next().value as string);
+  return cells;
 }
 
 export default function CalendarScreen() {
@@ -65,11 +86,7 @@ export default function CalendarScreen() {
       const first = new Date(year, month, 1);
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       const last = new Date(year, month, daysInMonth);
-      const fests = getFestivals(first, last, lat, lng);
-      const festDays = new Set(fests.filter((f) => f.category !== 'vrat').map((f) => dateKey(f.date)));
-
-      const cells: Cell[] = [];
-      for (let d = 1; d <= daysInMonth; d++) cells.push(makeCell(new Date(year, month, d), lat, lng, festDays));
+      const cells = cachedCells(`m|${lat},${lng}|${year}-${month}`, first, last, lat, lng);
 
       const lm = getLunarMonthRange(first, lat, lng);
       const lm2 = getLunarMonthRange(last, lat, lng);
@@ -78,24 +95,18 @@ export default function CalendarScreen() {
     }
 
     // Hindu (lunar month) mode
-    const { masa, start, end } = getLunarMonthRange(anchor, lat, lng);
-    const fests = getFestivals(start, end, lat, lng);
-    const festDays = new Set(fests.filter((f) => f.category !== 'vrat').map((f) => dateKey(f.date)));
-
-    const cells: Cell[] = [];
-    let cur = new Date(start);
-    while (cur <= end) {
-      cells.push(makeCell(new Date(cur), lat, lng, festDays));
-      cur = addDays(cur, 1);
-    }
+    const { masa, start, end, nmStart, nmEnd } = getLunarMonthRange(anchor, lat, lng);
+    const cells = cachedCells(`h|${lat},${lng}|${start.getTime()}`, start, end, lat, lng);
     const subtitle = `${dayMonth(start)} – ${dayMonth(end)} ${end.getFullYear()}`;
     return {
       title: `${masa} Maas`,
       subtitle,
       leading: start.getDay(),
       cells,
-      prev: () => setAnchor(addDays(start, -1)),
-      next: () => setAnchor(addDays(end, 1)),
+      // Anchor a day inside the adjacent lunation (relative to the new-moon
+      // instants) so navigation never lands back on the same month.
+      prev: () => setAnchor(new Date(nmStart.getTime() - 86400000)),
+      next: () => setAnchor(new Date(nmEnd.getTime() + 86400000)),
     };
   }, [mode, anchor, location]);
 

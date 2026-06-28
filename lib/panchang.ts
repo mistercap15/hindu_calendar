@@ -213,6 +213,18 @@ export function getLunarDay(date: Date, lat: number, lng: number): LunarDay {
   return lunarAt(sunriseOf(date, lat, lng));
 }
 
+/**
+ * Just the sunrise tithi for a civil day — much cheaper than `getLunarDay`
+ * because it skips the amanta-masa (new-moon search). Used for calendar cells.
+ */
+export function getTithiAtSunrise(date: Date, lat: number, lng: number): { tithiNum: number; isShukla: boolean } {
+  const calc = engine.calculate(sunriseOf(date, lat, lng));
+  const ino: number = calc.Tithi?.ino ?? 0;
+  const isShukla = (calc.Paksha?.ino ?? (ino < 15 ? 0 : 1)) === 0;
+  const baseTithi = TITHIS[ino % 15] ?? TITHIS[0];
+  return { tithiNum: baseTithi.num, isShukla };
+}
+
 export type Observance = 'sunrise' | 'madhyahna' | 'aparahna' | 'pradosh' | 'nishita' | 'moonrise';
 
 /**
@@ -248,7 +260,7 @@ export function getLunarMonthRange(
   date: Date,
   lat: number,
   lng: number,
-): { masa: string; start: Date; end: Date } {
+): { masa: string; start: Date; end: Date; nmStart: Date; nmEnd: Date } {
   const { masa, adhik, start: nmStart, end: nmEnd } = amantaMasa(noonOf(date));
 
   // First civil day whose sunrise falls after the opening new moon (Pratipada).
@@ -263,7 +275,7 @@ export function getLunarMonthRange(
     if (sunriseOf(end, lat, lng) < nmEnd) break;
     end = addDays(end, -1);
   }
-  return { masa: masaLabel(masa, adhik), start, end };
+  return { masa: masaLabel(masa, adhik), start, end, nmStart, nmEnd };
 }
 
 // --- Inauspicious / auspicious time windows ---------------------------------
