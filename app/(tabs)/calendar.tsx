@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Directions, Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { MoonPhase } from '../../components/MoonPhase';
 import { Screen, ScreenHeader } from '../../components/Screen';
 import { GlassCard } from '../../components/ui';
@@ -9,6 +11,7 @@ import { colors, radius, spacing, type } from '../../constants/theme';
 import { useSettings } from '../../context/SettingsContext';
 import { getFestivals } from '../../lib/festivals';
 import { addDays, dayMonth, isSameDay, monthYear } from '../../lib/format';
+import { useI18n } from '../../lib/i18n';
 import { getLunarMonthRange, getTithiAtSunrise } from '../../lib/panchang';
 import { dateKey } from './index';
 
@@ -24,6 +27,9 @@ type Cell = {
   isAmavasya: boolean;
   isEkadashi: boolean;
   hasFestival: boolean;
+  // True on the 2nd of two consecutive days that share a tithi at sunrise
+  // (a vriddhi/adhika tithi — one longer than a solar day, so it repeats).
+  vriddhi: boolean;
 };
 
 /** Synthetic moon illumination from the tithi (no sunrise calc needed). */
@@ -45,6 +51,7 @@ function makeCell(date: Date, lat: number, lng: number, festDays: Set<string>, e
     // raw sunrise tithi, so a skipped Ekadashi (e.g. Dev Uthani) is still shown.
     isEkadashi: ekadashiDays.has(dateKey(date)),
     hasFestival: festDays.has(dateKey(date)),
+    vriddhi: false, // set while assembling the month (needs the previous day)
   };
 }
 
@@ -60,8 +67,16 @@ function cachedCells(key: string, start: Date, end: Date, lat: number, lng: numb
   const ekadashiDays = new Set(fests.filter((f) => f.id === 'ekadashi').map((f) => dateKey(f.date)));
   const cells: Cell[] = [];
   let cur = new Date(start);
+  let prev: Cell | null = null;
   while (cur <= end) {
-    cells.push(makeCell(new Date(cur), lat, lng, festDays, ekadashiDays));
+    const cell = makeCell(new Date(cur), lat, lng, festDays, ekadashiDays);
+    // Same tithi at two consecutive sunrises = vriddhi; flag the 2nd day so the
+    // repeated label (e.g. two "K1"s) reads as intentional, not a duplicate.
+    if (prev && prev.tithiNum === cell.tithiNum && prev.isShukla === cell.isShukla) {
+      cell.vriddhi = true;
+    }
+    cells.push(cell);
+    prev = cell;
     cur = addDays(cur, 1);
   }
   cellCache.set(key, cells);
@@ -72,6 +87,7 @@ function cachedCells(key: string, start: Date, end: Date, lat: number, lng: numb
 export default function CalendarScreen() {
   const router = useRouter();
   const { location } = useSettings();
+  const { t } = useI18n();
   const today = useMemo(() => new Date(), []);
   const [mode, setMode] = useState<Mode>('hindu');
   // A date contained within the currently displayed period.
@@ -119,13 +135,51 @@ export default function CalendarScreen() {
     return out;
   }, [view]);
 
-  const nav = (fn: () => void) => {
+  // --- Month transition -----------------------------------------------------
+  // The new month slides in from the side you swiped toward and fades up.
+  const tx = useSharedValue(0);
+  const op = useSharedValue(1);
+  const dir = useRef(0); // +1 = went forward, -1 = went back
+  const mounted = useRef(false);
+  const gridStyle = useAnimatedStyle(() => ({ transform: [{ translateX: tx.value }], opacity: op.value }));
+
+  /** Change period, remembering the direction so the grid can animate in. */
+  const step = useCallback((fn: () => void, d: number) => {
+    dir.current = d;
     fn();
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true; // don't animate the very first render
+      return;
+    }
+    tx.value = dir.current * 36; // start offset on the side we came from
+    op.value = 0.25;
+    tx.value = withTiming(0, { duration: 260, easing: Easing.out(Easing.cubic) });
+    op.value = withTiming(1, { duration: 260 });
+  }, [anchor, mode, tx, op]);
+
+  // Swipe left/right across the grid to step months. `runOnJS` because the
+  // handlers call setState; Simultaneous so neither direction blocks the other.
+  const swipe = useMemo(
+    () =>
+      Gesture.Simultaneous(
+        Gesture.Fling()
+          .direction(Directions.LEFT)
+          .runOnJS(true)
+          .onEnd(() => step(view.next, 1)),
+        Gesture.Fling()
+          .direction(Directions.RIGHT)
+          .runOnJS(true)
+          .onEnd(() => step(view.prev, -1)),
+      ),
+    [view, step],
+  );
 
   return (
     <Screen>
-      <ScreenHeader title="Calendar" subtitle="Panchang month view" />
+      <ScreenHeader title={t('calendar.title')} subtitle={t('calendar.subtitle')} />
 
       {/* Mode toggle */}
       <View style={styles.toggle}>
@@ -143,24 +197,27 @@ export default function CalendarScreen() {
                 color={active ? colors.bg : colors.textMuted}
               />
               <Text style={[styles.toggleText, active && styles.toggleTextActive]}>
-                {m === 'hindu' ? 'Hindu Maas' : 'English + Hindu'}
+                {m === 'hindu' ? t('calendar.hinduMaas') : t('calendar.englishHindu')}
               </Text>
             </Pressable>
           );
         })}
       </View>
 
-      <GlassCard style={{ paddingHorizontal: spacing.md }}>
+      {/* Swipe left/right anywhere on the grid to change month */}
+      <GestureDetector gesture={swipe}>
+        <View collapsable={false}>
+          <GlassCard style={{ paddingHorizontal: spacing.md }}>
         {/* Period nav */}
         <View style={styles.navRow}>
-          <Pressable onPress={() => nav(view.prev)} hitSlop={10} style={styles.navBtn}>
+          <Pressable onPress={() => step(view.prev, -1)} hitSlop={10} style={styles.navBtn}>
             <Ionicons name="chevron-back" size={20} color={colors.accent} />
           </Pressable>
           <Pressable onPress={() => setAnchor(new Date())} style={{ alignItems: 'center' }}>
             <Text style={styles.monthTitle}>{view.title}</Text>
             <Text style={styles.monthSub}>{view.subtitle}</Text>
           </Pressable>
-          <Pressable onPress={() => nav(view.next)} hitSlop={10} style={styles.navBtn}>
+          <Pressable onPress={() => step(view.next, 1)} hitSlop={10} style={styles.navBtn}>
             <Ionicons name="chevron-forward" size={20} color={colors.accent} />
           </Pressable>
         </View>
@@ -174,7 +231,8 @@ export default function CalendarScreen() {
           ))}
         </View>
 
-        {/* Grid — explicit rows of 7 */}
+        {/* Grid — a constant 6 rows of 7, animated in on month change */}
+        <Animated.View style={gridStyle}>
         {rows.map((row, ri) => (
           <View key={ri} style={styles.weekRowCells}>
             {row.map((c, ci) => {
@@ -182,18 +240,17 @@ export default function CalendarScreen() {
               const isToday = isSameDay(c.date, today);
               const special = c.isPurnima || c.isAmavasya;
               return (
-                <Pressable
-                  key={ci}
-                  style={styles.cell}
-                  onPress={() => router.push(`/day/${dateKey(c.date)}`)}
-                >
-                  <View style={[styles.cellInner, isToday && styles.cellToday]}>
+                <Pressable key={ci} style={styles.cell} onPress={() => router.push(`/day/${dateKey(c.date)}`)}>
+                  {/* dayBox hugs the content and carries its own padding, so the
+                      today highlight never touches the moon or the dots. */}
+                  <View style={[styles.dayBox, isToday && styles.dayBoxToday]}>
                     {mode === 'hindu' ? (
                       <>
-                        <MoonPhase size={20} illumination={c.illum} waxing={c.isShukla} glow={false} />
+                        <MoonPhase size={18} illumination={c.illum} waxing={c.isShukla} glow={false} />
                         <Text style={[styles.tithiLabel, { color: c.isShukla ? colors.text : colors.textDim }]}>
                           {c.isShukla ? 'S' : 'K'}
                           {c.tithiNum}
+                          {c.vriddhi && <Text style={styles.vriddhiMark}>+</Text>}
                         </Text>
                         <Text style={styles.gregSmall}>{c.date.getDate()}</Text>
                       </>
@@ -206,6 +263,7 @@ export default function CalendarScreen() {
                           <Text style={styles.tithiTiny}>
                             {c.isShukla ? 'S' : 'K'}
                             {c.tithiNum}
+                            {c.vriddhi && <Text style={styles.vriddhiMark}>+</Text>}
                           </Text>
                         )}
                       </>
@@ -220,15 +278,18 @@ export default function CalendarScreen() {
             })}
           </View>
         ))}
-      </GlassCard>
+        </Animated.View>
+          </GlassCard>
+        </View>
+      </GestureDetector>
 
       {/* Legend */}
       <View style={styles.legend}>
-        <Legend color={colors.accentPink} label="Festival" />
-        <Legend color={colors.accent} label="Ekadashi" />
-        <LegendText text={mode === 'hindu' ? 'Moon = tithi phase · S/K = Shukla/Krishna' : 'S/K = Shukla/Krishna tithi'} />
+        <Legend color={colors.accentPink} label={t('calendar.festival')} />
+        <Legend color={colors.accent} label={t('calendar.ekadashi')} />
+        <LegendText text={mode === 'hindu' ? t('calendar.legendHindu') : t('calendar.legendMixed')} />
       </View>
-      <Text style={styles.hint}>Tap any day for the full panchang ✦</Text>
+      <Text style={styles.hint}>{t('calendar.hint')}</Text>
     </Screen>
   );
 }
@@ -283,17 +344,27 @@ const styles = StyleSheet.create({
   weekday: { flex: 1, textAlign: 'center', ...type.micro, color: colors.textMuted },
 
   weekRowCells: { flexDirection: 'row' },
-  cell: { flex: 1, aspectRatio: 0.74, padding: 2 },
-  cellInner: {
-    flex: 1,
-    borderRadius: radius.sm,
+  // A touch taller than the original 0.74: the highlight needs a few dp of its
+  // own padding, and the old cell was exactly the height of its content.
+  cell: { flex: 1, aspectRatio: 0.66, padding: 3, alignItems: 'center', justifyContent: 'center' },
+  // The today highlight lives here, NOT on a flex:1 filler that fills the whole
+  // cell — so it hugs the content with its own padding instead of butting up
+  // against the moon above and the dots below.
+  // NOTE: never add `overflow: 'hidden'` — on Android a rounded view with a
+  // visible border clips its children away entirely (it blanked today's cell).
+  dayBox: {
     alignItems: 'center',
     justifyContent: 'center',
     gap: 1,
-  },
-  cellToday: {
-    backgroundColor: 'rgba(245,196,81,0.12)',
+    paddingVertical: 3,
+    paddingHorizontal: 7,
+    borderRadius: 12,
+    // Transparent border on every day, so today's border doesn't shift content.
     borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  dayBoxToday: {
+    backgroundColor: 'rgba(245,196,81,0.12)',
     borderColor: 'rgba(245,196,81,0.45)',
   },
   // Hindu mode
@@ -303,6 +374,7 @@ const styles = StyleSheet.create({
   dayNum: { ...type.title, color: colors.text },
   dayNumToday: { color: colors.accent },
   tithiTiny: { ...type.micro, fontSize: 9, color: colors.textFaint },
+  vriddhiMark: { color: colors.accent, fontWeight: '700' },
 
   dotRow: { flexDirection: 'row', gap: 3, height: 5, marginTop: 1 },
   dot: { width: 5, height: 5, borderRadius: 2.5 },
