@@ -8,15 +8,10 @@ import { colors, radius, spacing, type } from '../../constants/theme';
 import { useSettings } from '../../context/SettingsContext';
 import { FestivalCategory, getFestivals } from '../../lib/festivals';
 import { addDays, dayMonth, relativeDay } from '../../lib/format';
-import { dateKey } from './index';
+import { useI18n } from '../../lib/i18n';
 
 type Filter = 'all' | 'major' | 'vrat' | 'jayanti';
-const FILTERS: { key: Filter; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'major', label: 'Festivals' },
-  { key: 'vrat', label: 'Vrats' },
-  { key: 'jayanti', label: 'Jayanti' },
-];
+const FILTERS: Filter[] = ['all', 'major', 'vrat', 'jayanti'];
 
 const catTone: Record<FestivalCategory, 'good' | 'bad' | 'neutral' | 'gold'> = {
   major: 'gold',
@@ -29,6 +24,7 @@ const catTone: Record<FestivalCategory, 'good' | 'bad' | 'neutral' | 'gold'> = {
 export default function FestivalsScreen() {
   const router = useRouter();
   const { location } = useSettings();
+  const { t } = useI18n();
   const [filter, setFilter] = useState<Filter>('all');
 
   const occurrences = useMemo(() => {
@@ -46,18 +42,18 @@ export default function FestivalsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="Festivals" subtitle="Upcoming tyohaar & vrats" />
+      <ScreenHeader title={t('festivals.title')} subtitle={t('festivals.subtitle')} />
 
       {/* Featured */}
       {featured && (
-        <Pressable onPress={() => router.push(`/day/${dateKey(featured.date)}`)}>
+        <Pressable onPress={() => router.push(`/festival/${featured.id}`)}>
           <LinearGradient
             colors={['rgba(255,92,138,0.28)', 'rgba(157,78,221,0.18)', 'rgba(255,122,26,0.12)']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.featured}
           >
-            <Text style={styles.featuredLabel}>NEXT BIG CELEBRATION</Text>
+            <Text style={styles.featuredLabel}>{t('festivals.nextBig')}</Text>
             <View style={styles.featuredRow}>
               <Text style={styles.featuredEmoji}>{featured.emoji}</Text>
               <View style={{ flex: 1 }}>
@@ -75,14 +71,14 @@ export default function FestivalsScreen() {
       {/* Filters */}
       <View style={styles.filterRow}>
         {FILTERS.map((f) => {
-          const active = filter === f.key;
+          const active = filter === f;
           return (
             <Pressable
-              key={f.key}
-              onPress={() => setFilter(f.key)}
+              key={f}
+              onPress={() => setFilter(f)}
               style={[styles.filterChip, active && styles.filterChipActive]}
             >
-              <Text style={[styles.filterText, active && styles.filterTextActive]}>{f.label}</Text>
+              <Text style={[styles.filterText, active && styles.filterTextActive]}>{t(`festivals.${f}`)}</Text>
             </Pressable>
           );
         })}
@@ -91,7 +87,7 @@ export default function FestivalsScreen() {
       {/* List */}
       <View style={{ gap: spacing.md, marginTop: spacing.md }}>
         {filtered.map((o, i) => (
-          <Pressable key={`${o.id}-${i}`} onPress={() => router.push(`/day/${dateKey(o.date)}`)}>
+          <Pressable key={`${o.id}-${i}`} onPress={() => router.push(`/festival/${o.id}`)}>
             <GlassCard style={styles.item}>
               <View style={styles.dateBadge}>
                 <Text style={styles.dateBadgeDay}>{o.date.getDate()}</Text>
@@ -113,7 +109,7 @@ export default function FestivalsScreen() {
             </GlassCard>
           </Pressable>
         ))}
-        {filtered.length === 0 && <Text style={styles.empty}>No events in this window.</Text>}
+        {filtered.length === 0 && <Text style={styles.empty}>{t('festivals.empty')}</Text>}
       </View>
     </Screen>
   );

@@ -107,6 +107,19 @@ function stripRule(r: LunarRule | SolarRule): Festival {
   return { id, name, emoji, category, deity, description, significance };
 }
 
+/** Static metadata for a festival id (name, emoji, deity, description…). */
+export function getFestivalMeta(id: string): Festival | undefined {
+  const r = LUNAR_RULES.find((x) => x.id === id) ?? SOLAR_RULES.find((x) => x.id === id);
+  return r ? stripRule(r) : undefined;
+}
+
+/** The next upcoming date for a festival id within `days` (else undefined). */
+export function nextOccurrence(id: string, lat: number, lng: number, days = 400): Date | undefined {
+  const start = new Date();
+  const end = new Date(start.getTime() + days * 86400000);
+  return getFestivals(start, end, lat, lng).find((o) => o.id === id)?.date;
+}
+
 function pakshaMatches(rule: Paksha, isShukla: boolean): boolean {
   return rule === 'both' || (rule === 'shukla') === isShukla;
 }

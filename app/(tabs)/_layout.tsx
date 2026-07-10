@@ -6,20 +6,22 @@ import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, palette, radius, type } from '../../constants/theme';
+import { useI18n } from '../../lib/i18n';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-const TAB_META: Record<string, { label: string; icon: IconName; activeIcon: IconName }> = {
-  index: { label: 'Today', icon: 'sunny-outline', activeIcon: 'sunny' },
-  calendar: { label: 'Calendar', icon: 'calendar-outline', activeIcon: 'calendar' },
-  festivals: { label: 'Festivals', icon: 'sparkles-outline', activeIcon: 'sparkles' },
-  muhurat: { label: 'Muhurat', icon: 'time-outline', activeIcon: 'time' },
-  cosmos: { label: 'Cosmos', icon: 'planet-outline', activeIcon: 'planet' },
-  more: { label: 'More', icon: 'apps-outline', activeIcon: 'apps' },
+const TAB_META: Record<string, { icon: IconName; activeIcon: IconName }> = {
+  index: { icon: 'sunny-outline', activeIcon: 'sunny' },
+  calendar: { icon: 'calendar-outline', activeIcon: 'calendar' },
+  festivals: { icon: 'sparkles-outline', activeIcon: 'sparkles' },
+  muhurat: { icon: 'time-outline', activeIcon: 'time' },
+  cosmos: { icon: 'planet-outline', activeIcon: 'planet' },
+  more: { icon: 'apps-outline', activeIcon: 'apps' },
 };
 
 function CustomTabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  const { t } = useI18n();
 
   return (
     <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 10) }]} pointerEvents="box-none">
@@ -45,7 +47,7 @@ function CustomTabBar({ state, navigation }: BottomTabBarProps) {
                   />
                 </View>
                 <Text style={[styles.label, { color: focused ? colors.tabActive : colors.tabInactive }]}>
-                  {meta.label}
+                  {t(`tab.${route.name}`)}
                 </Text>
               </Pressable>
             );

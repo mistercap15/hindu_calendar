@@ -1,29 +1,29 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Sharing from 'expo-sharing';
+import React, { useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { captureRef } from 'react-native-view-shot';
 import { MoonPhase } from '../../components/MoonPhase';
 import { Screen, ScreenHeader } from '../../components/Screen';
+import { ShareableCard } from '../../components/ShareableCard';
 import { GlassCard, Pill, SectionLabel } from '../../components/ui';
 import { colors, radius, spacing, type } from '../../constants/theme';
 import { useSettings } from '../../context/SettingsContext';
 import { usePanchang } from '../../hooks/usePanchang';
 import { getFestivals } from '../../lib/festivals';
-import { formatTime, longDate, relativeDay, shortDate } from '../../lib/format';
+import { formatTime, formatTimeRange, longDate, relativeDay, shortDate } from '../../lib/format';
+import { useI18n } from '../../lib/i18n';
 import { getNextSankranti } from '../../lib/panchang';
-
-function greeting(h: number) {
-  if (h < 12) return 'Good morning';
-  if (h < 17) return 'Good afternoon';
-  return 'Good evening';
-}
 
 export default function TodayScreen() {
   const router = useRouter();
   const { location } = useSettings();
+  const { t } = useI18n();
   const now = useMemo(() => new Date(), []);
-  const { panchang: p, choghadiya } = usePanchang(now);
+  const { panchang: p, choghadiya, muhurats } = usePanchang(now);
+  const greetKey = now.getHours() < 12 ? 'today.morning' : now.getHours() < 17 ? 'today.afternoon' : 'today.evening';
 
   const todaysFestivals = useMemo(
     () => getFestivals(now, now, location.lat, location.lng),
@@ -37,16 +37,35 @@ export default function TodayScreen() {
     [choghadiya, now],
   );
 
+  const shotRef = useRef<View>(null);
+  const [sharing, setSharing] = useState(false);
+  const onShare = async () => {
+    if (sharing) return;
+    setSharing(true);
+    try {
+      // Two passes: the first lays the off-screen card out, the second captures.
+      await captureRef(shotRef, { format: 'png', quality: 1 });
+      const uri = await captureRef(shotRef, { format: 'png', quality: 1 });
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: "Today's Panchang" });
+      }
+    } catch {
+      // user cancelled or capture failed — no-op
+    } finally {
+      setSharing(false);
+    }
+  };
+
   const limbs = [
-    { label: 'Tithi', value: p.tithi.displayName, sub: p.paksha.name + ' Paksha', icon: 'moon' as const },
-    { label: 'Nakshatra', value: p.nakshatra.name, sub: p.nakshatra.lord, icon: 'star' as const },
-    { label: 'Yoga', value: p.yoga.name, sub: 'Soli-lunar', icon: 'git-merge' as const },
-    { label: 'Karana', value: p.karana.name, sub: 'Half-tithi', icon: 'contract' as const },
+    { label: t('today.tithi'), value: p.tithi.displayName, sub: `${p.paksha.name} ${t('common.paksha')}`, icon: 'moon' as const },
+    { label: t('today.nakshatra'), value: p.nakshatra.name, sub: p.nakshatra.lord, icon: 'star' as const },
+    { label: t('today.yoga'), value: p.yoga.name, sub: t('today.soliLunar'), icon: 'git-merge' as const },
+    { label: t('today.karana'), value: p.karana.name, sub: t('today.halfTithi'), icon: 'contract' as const },
   ];
 
   return (
     <Screen>
-      <ScreenHeader title={greeting(now.getHours())} subtitle={longDate(now)} />
+      <ScreenHeader title={t(greetKey)} subtitle={longDate(now)} />
 
       {/* Hero */}
       <GlassCard highlight style={styles.hero}>
@@ -55,34 +74,44 @@ export default function TodayScreen() {
         </View>
         <Text style={styles.heroTithi}>{p.tithi.displayName}</Text>
         <Text style={styles.heroPaksha}>
-          {p.paksha.name} Paksha · {p.masa} Maas
+          {p.paksha.name} {t('common.paksha')} · {p.masa} {t('common.maas')}
         </Text>
         <View style={styles.heroPills}>
           <Pill label={p.vara.sanskrit} tone="gold" />
           <Pill label={`${p.moon.phaseName} · ${Math.round(p.moon.illumination * 100)}%`} tone="neutral" />
-          <Pill label={p.ritu.name + ' Ritu'} tone="neutral" />
+          <Pill label={`${p.ritu.name} ${t('common.ritu')}`} tone="neutral" />
         </View>
 
         <View style={styles.sunRow}>
           <View style={styles.sunItem}>
             <Ionicons name="sunny" size={18} color={colors.accentWarm} />
-            <Text style={styles.sunLabel}>Sunrise</Text>
+            <Text style={styles.sunLabel}>{t('today.sunrise')}</Text>
             <Text style={styles.sunVal}>{formatTime(p.sun.rise)}</Text>
           </View>
           <View style={styles.sunDivider} />
           <View style={styles.sunItem}>
             <Ionicons name="contrast" size={18} color={colors.accent} />
-            <Text style={styles.sunLabel}>Solar Noon</Text>
+            <Text style={styles.sunLabel}>{t('today.solarNoon')}</Text>
             <Text style={styles.sunVal}>{formatTime(p.sun.noon)}</Text>
           </View>
           <View style={styles.sunDivider} />
           <View style={styles.sunItem}>
             <Ionicons name="moon" size={18} color={colors.accentPink} />
-            <Text style={styles.sunLabel}>Sunset</Text>
+            <Text style={styles.sunLabel}>{t('today.sunset')}</Text>
             <Text style={styles.sunVal}>{formatTime(p.sun.set)}</Text>
           </View>
         </View>
       </GlassCard>
+
+      {/* Share */}
+      <Pressable style={styles.shareBtn} onPress={onShare} disabled={sharing}>
+        {sharing ? (
+          <ActivityIndicator size="small" color={colors.accent} />
+        ) : (
+          <Ionicons name="share-social" size={17} color={colors.accent} />
+        )}
+        <Text style={styles.shareText}>{t('today.share')}</Text>
+      </Pressable>
 
       {/* Festival banner */}
       {todaysFestivals.length > 0 && (
@@ -135,9 +164,33 @@ export default function TodayScreen() {
         </Pressable>
       )}
 
+      {/* Today's muhurat — auspicious & inauspicious windows */}
+      <SectionLabel right={<LinkText label={t('today.allTimings')} onPress={() => router.push('/muhurat')} />}>
+        {t('today.todaysMuhurat')}
+      </SectionLabel>
+      <GlassCard style={{ gap: 2 }}>
+        {muhurats.map((m, i) => {
+          const active = now >= m.start && now < m.end;
+          const tint = m.quality === 'good' ? '#3FB984' : m.quality === 'bad' ? '#E5527A' : colors.accent;
+          return (
+            <View key={m.name} style={[styles.muhRow, i > 0 && styles.muhDivider, active && styles.muhActive]}>
+              <View style={[styles.muhDot, { backgroundColor: tint }]} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.muhName}>
+                  {m.name}
+                  {active && <Text style={styles.muhNow}>  · {t('common.now')}</Text>}
+                </Text>
+                {m.note ? <Text style={styles.muhNote} numberOfLines={1}>{m.note}</Text> : null}
+              </View>
+              <Text style={[styles.muhTime, { color: tint }]}>{formatTimeRange(m.start, m.end)}</Text>
+            </View>
+          );
+        })}
+      </GlassCard>
+
       {/* Panchang — five limbs */}
-      <SectionLabel right={<LinkText label="Full panchang" onPress={() => router.push(`/day/${dateKey(now)}`)} />}>
-        Panchang
+      <SectionLabel right={<LinkText label={t('today.fullPanchang')} onPress={() => router.push(`/day/${dateKey(now)}`)} />}>
+        {t('today.panchang')}
       </SectionLabel>
       <View style={styles.limbGrid}>
         {limbs.map((l) => (
@@ -155,32 +208,32 @@ export default function TodayScreen() {
       </View>
 
       {/* Sun, Moon & Graha */}
-      <SectionLabel>Sky Today</SectionLabel>
+      <SectionLabel>{t('today.skyToday')}</SectionLabel>
       <GlassCard>
         <View style={styles.skyRow}>
           <View style={styles.skyCol}>
             <Text style={styles.skySymbol}>{p.surya.rasi.symbol}</Text>
             <Text style={styles.skyVal}>{p.surya.rasi.name}</Text>
-            <Text style={styles.skyLabel}>Sun · {Math.floor(p.surya.degrees)}°</Text>
+            <Text style={styles.skyLabel}>{t('today.sun')} · {Math.floor(p.surya.degrees)}°</Text>
           </View>
           <View style={styles.sunDivider} />
           <View style={styles.skyCol}>
             <Text style={styles.skySymbol}>{p.rasi.symbol}</Text>
             <Text style={styles.skyVal}>{p.rasi.name}</Text>
-            <Text style={styles.skyLabel}>Moon sign</Text>
+            <Text style={styles.skyLabel}>{t('today.moonSign')}</Text>
           </View>
         </View>
         <View style={styles.skyDivider} />
         <View style={styles.skyRow}>
           <View style={styles.skyTimeItem}>
             <Ionicons name="arrow-up-circle" size={16} color={colors.accent} />
-            <Text style={styles.skyTimeLabel}>Moonrise</Text>
+            <Text style={styles.skyTimeLabel}>{t('today.moonrise')}</Text>
             <Text style={styles.skyTimeVal}>{formatTime(p.moon.rise)}</Text>
           </View>
           <View style={styles.sunDivider} />
           <View style={styles.skyTimeItem}>
             <Ionicons name="arrow-down-circle" size={16} color={colors.accentPink} />
-            <Text style={styles.skyTimeLabel}>Moonset</Text>
+            <Text style={styles.skyTimeLabel}>{t('today.moonset')}</Text>
             <Text style={styles.skyTimeVal}>{formatTime(p.moon.set)}</Text>
           </View>
         </View>
@@ -196,7 +249,7 @@ export default function TodayScreen() {
           <Ionicons name="sunny" size={20} color={colors.accentWarm} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.sankrantiLabel}>NEXT SANKRANTI · SUN ENTERS {sankranti.toRashi.name.toUpperCase()}</Text>
+          <Text style={styles.sankrantiLabel}>{t('today.nextSankranti')} {sankranti.toRashi.name.toUpperCase()}</Text>
           <Text style={styles.sankrantiName}>{sankranti.name}</Text>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
@@ -206,23 +259,28 @@ export default function TodayScreen() {
       </LinearGradient>
 
       {/* Samvat */}
-      <SectionLabel>Hindu Era</SectionLabel>
+      <SectionLabel>{t('today.hinduEra')}</SectionLabel>
       <GlassCard style={styles.samvatCard}>
         <View style={styles.samvatItem}>
           <Text style={styles.samvatYear}>{p.samvat.vikram}</Text>
-          <Text style={styles.samvatLabel}>Vikram Samvat</Text>
+          <Text style={styles.samvatLabel}>{t('today.vikramSamvat')}</Text>
         </View>
         <View style={styles.sunDivider} />
         <View style={styles.samvatItem}>
           <Text style={styles.samvatYear}>{p.samvat.shaka}</Text>
-          <Text style={styles.samvatLabel}>Shaka Samvat</Text>
+          <Text style={styles.samvatLabel}>{t('today.shakaSamvat')}</Text>
         </View>
         <View style={styles.sunDivider} />
         <View style={styles.samvatItem}>
           <Text style={[styles.samvatYear, { fontSize: 18 }]}>{p.ritu.name}</Text>
-          <Text style={styles.samvatLabel}>{p.ritu.en} Ritu</Text>
+          <Text style={styles.samvatLabel}>{p.ritu.en} {t('common.ritu')}</Text>
         </View>
       </GlassCard>
+
+      {/* Off-screen card rendered only for image capture */}
+      <View style={styles.offscreen} pointerEvents="none" collapsable={false}>
+        <ShareableCard ref={shotRef} p={p} city={location.name} festival={todaysFestivals[0]} />
+      </View>
     </Screen>
   );
 }
@@ -269,6 +327,21 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,92,138,0.25)',
     marginTop: spacing.lg,
   },
+  shareBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: spacing.md,
+    paddingVertical: 13,
+    borderRadius: radius.md,
+    backgroundColor: 'rgba(245,196,81,0.10)',
+    borderWidth: 1,
+    borderColor: 'rgba(245,196,81,0.25)',
+  },
+  shareText: { ...type.label, color: colors.accent, fontWeight: '700' },
+  offscreen: { position: 'absolute', left: -9999, top: 0 },
+
   festEmoji: { fontSize: 30 },
   festName: { ...type.h3, color: colors.text },
   festSub: { ...type.caption, color: colors.textDim, marginTop: 2 },
@@ -278,6 +351,15 @@ const styles = StyleSheet.create({
   nowLabel: { ...type.micro, color: colors.textMuted },
   nowValue: { ...type.title, color: colors.text, marginTop: 3 },
   nowEnd: { ...type.caption, color: colors.textMuted },
+
+  muhRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 11, paddingHorizontal: 6, borderRadius: 10 },
+  muhDivider: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)' },
+  muhActive: { backgroundColor: 'rgba(245,196,81,0.08)' },
+  muhDot: { width: 9, height: 9, borderRadius: 4.5 },
+  muhName: { ...type.title, color: colors.text },
+  muhNow: { ...type.caption, color: colors.accent, fontWeight: '700' },
+  muhNote: { ...type.caption, color: colors.textMuted, marginTop: 1 },
+  muhTime: { ...type.label, fontVariant: ['tabular-nums'] },
 
   limbGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   limbCard: { width: '47.8%', gap: 4, paddingVertical: spacing.md },

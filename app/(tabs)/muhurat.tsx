@@ -1,4 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Screen, ScreenHeader } from '../../components/Screen';
@@ -6,11 +8,14 @@ import { GlassCard, Pill, SectionLabel } from '../../components/ui';
 import { colors, radius, spacing, type } from '../../constants/theme';
 import { ChoghadiyaSlot, Hora } from '../../lib/panchang';
 import { addDays, formatDuration, formatTime, isSameDay, longDate } from '../../lib/format';
+import { useI18n } from '../../lib/i18n';
 import { usePanchang } from '../../hooks/usePanchang';
 
 const qualityColor = { good: '#3FB984', bad: '#C9184A', neutral: '#9A7B3A' } as const;
 
 export default function MuhuratScreen() {
+  const router = useRouter();
+  const { t } = useI18n();
   const today = useMemo(() => new Date(), []);
   const [offset, setOffset] = useState(0);
   const date = useMemo(() => addDays(today, offset), [today, offset]);
@@ -30,7 +35,26 @@ export default function MuhuratScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="Muhurat" subtitle="Auspicious timings" />
+      <ScreenHeader title={t('muhurat.title')} subtitle={t('muhurat.subtitle')} />
+
+      {/* Shubh Muhurat finder CTA */}
+      <Pressable onPress={() => router.push('/muhurat-finder')}>
+        <LinearGradient
+          colors={['rgba(255,122,26,0.24)', 'rgba(245,196,81,0.10)']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.finderCta}
+        >
+          <View style={styles.finderIcon}>
+            <Ionicons name="sparkles" size={20} color={colors.accentWarm} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.finderTitle}>{t('muhurat.finderTitle')}</Text>
+            <Text style={styles.finderSub}>{t('muhurat.finderSub')}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textDim} />
+        </LinearGradient>
+      </Pressable>
 
       {/* Day stepper */}
       <GlassCard style={styles.stepper}>
@@ -38,7 +62,7 @@ export default function MuhuratScreen() {
           <Ionicons name="chevron-back" size={20} color={colors.accent} />
         </Pressable>
         <Pressable onPress={() => setOffset(0)} style={{ flex: 1, alignItems: 'center' }}>
-          <Text style={styles.stepDate}>{isToday ? 'Today' : longDate(date).split(',')[0]}</Text>
+          <Text style={styles.stepDate}>{isToday ? t('muhurat.today') : longDate(date).split(',')[0]}</Text>
           <Text style={styles.stepSub}>{longDate(date)}</Text>
         </Pressable>
         <Pressable onPress={() => step(1)} hitSlop={10} style={styles.stepBtn}>
@@ -47,7 +71,7 @@ export default function MuhuratScreen() {
       </GlassCard>
 
       {/* Key windows */}
-      <SectionLabel>Key Windows</SectionLabel>
+      <SectionLabel>{t('muhurat.keyWindows')}</SectionLabel>
       <View style={{ gap: spacing.sm }}>
         {muhurats.map((m) => {
           const active = isToday && now >= m.start && now < m.end;
@@ -76,7 +100,7 @@ export default function MuhuratScreen() {
       </View>
 
       {/* Auspicious yogas */}
-      <SectionLabel>Auspicious Yogas</SectionLabel>
+      <SectionLabel>{t('muhurat.auspiciousYogas')}</SectionLabel>
       {yogas.length > 0 ? (
         <View style={{ gap: spacing.sm }}>
           {yogas.map((y, i) => (
@@ -98,21 +122,21 @@ export default function MuhuratScreen() {
         </View>
       ) : (
         <GlassCard>
-          <Text style={styles.empty}>No special siddhi yoga on this day.</Text>
+          <Text style={styles.empty}>{t('muhurat.noYoga')}</Text>
         </GlassCard>
       )}
 
-      <SectionLabel>Day Choghadiya</SectionLabel>
+      <SectionLabel>{t('muhurat.dayChoghadiya')}</SectionLabel>
       <ChoghadiyaList slots={dayChogh} now={now} isToday={isToday} />
 
-      <SectionLabel>Night Choghadiya</SectionLabel>
+      <SectionLabel>{t('muhurat.nightChoghadiya')}</SectionLabel>
       <ChoghadiyaList slots={nightChogh} now={now} isToday={isToday} />
 
       {/* Hora */}
-      <SectionLabel>Day Hora · Planetary Hours</SectionLabel>
+      <SectionLabel>{t('muhurat.dayHora')}</SectionLabel>
       <HoraList horas={dayHora} now={now} isToday={isToday} />
 
-      <SectionLabel>Night Hora</SectionLabel>
+      <SectionLabel>{t('muhurat.nightHora')}</SectionLabel>
       <HoraList horas={nightHora} now={now} isToday={isToday} />
 
       <Text style={styles.disclaimer}>
@@ -183,6 +207,27 @@ function HoraList({ horas, now, isToday }: { horas: Hora[]; now: Date; isToday: 
 }
 
 const styles = StyleSheet.create({
+  finderCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(255,122,26,0.28)',
+    marginBottom: spacing.md,
+  },
+  finderIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,122,26,0.14)',
+  },
+  finderTitle: { ...type.h3, color: colors.text },
+  finderSub: { ...type.caption, color: colors.textDim, marginTop: 2 },
+
   stepper: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md },
   stepBtn: {
     width: 38,

@@ -56,7 +56,14 @@
           "isAccessMediaLocationEnabled": false
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#F5C451"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

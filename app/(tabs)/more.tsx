@@ -11,6 +11,7 @@ import { Screen, ScreenHeader } from '../../components/Screen';
 import { GlassCard, SectionLabel } from '../../components/ui';
 import { colors, radius, spacing, type } from '../../constants/theme';
 import { useSettings } from '../../context/SettingsContext';
+import { LANGUAGES, useI18n } from '../../lib/i18n';
 
 const UPI_QR = require('../../assets/images/upi-qr.png');
 
@@ -35,7 +36,8 @@ const GLOSSARY: { term: string; icon: IconName; desc: string }[] = [
 
 export default function MoreScreen() {
   const router = useRouter();
-  const { location, detectLocation, locating } = useSettings();
+  const { location, detectLocation, locating, reminders } = useSettings();
+  const { t, lang, setLang } = useI18n();
   const { width } = useWindowDimensions();
   const [supportOpen, setSupportOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -70,10 +72,10 @@ export default function MoreScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="More" subtitle="Settings & reference" />
+      <ScreenHeader title={t('more.title')} subtitle={t('more.subtitle')} />
 
       {/* Location card */}
-      <SectionLabel>Location</SectionLabel>
+      <SectionLabel>{t('more.location')}</SectionLabel>
       <GlassCard highlight>
         <View style={styles.locRow}>
           <View style={styles.locIcon}>
@@ -87,11 +89,11 @@ export default function MoreScreen() {
             </Text>
           </View>
         </View>
-        <Text style={styles.locHelp}>Sunrise, sunset and all muhurats are calculated for this location.</Text>
+        <Text style={styles.locHelp}>{t('more.locationHelp')}</Text>
         <View style={styles.locBtns}>
           <Pressable style={[styles.btn, styles.btnPrimary]} onPress={() => router.push('/location')}>
             <Ionicons name="search" size={16} color={colors.bg} />
-            <Text style={styles.btnPrimaryText}>Change city</Text>
+            <Text style={styles.btnPrimaryText}>{t('more.changeCity')}</Text>
           </Pressable>
           <Pressable style={[styles.btn, styles.btnGhost]} onPress={onUseDevice} disabled={locating}>
             {locating ? (
@@ -99,13 +101,46 @@ export default function MoreScreen() {
             ) : (
               <Ionicons name="navigate" size={16} color={colors.accent} />
             )}
-            <Text style={styles.btnGhostText}>Use my location</Text>
+            <Text style={styles.btnGhostText}>{t('more.useMyLocation')}</Text>
           </Pressable>
         </View>
       </GlassCard>
 
+      {/* Reminders */}
+      <SectionLabel>{t('more.notifications')}</SectionLabel>
+      <Pressable onPress={() => router.push('/reminders')}>
+        <GlassCard style={styles.remRow}>
+          <View style={styles.remIcon}>
+            <Ionicons name="notifications" size={20} color={colors.accent} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.remTitle}>{t('more.dailyReminders')}</Text>
+            <Text style={styles.remSub}>{t('more.reminderSub')}</Text>
+          </View>
+          <Text style={[styles.remStatus, { color: reminders.enabled ? colors.accent : colors.textFaint }]}>
+            {reminders.enabled ? t('common.on') : t('common.off')}
+          </Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
+        </GlassCard>
+      </Pressable>
+
+      {/* Language */}
+      <SectionLabel>{t('more.language')}</SectionLabel>
+      <View style={styles.langRow}>
+        {LANGUAGES.map((l) => {
+          const active = l.code === lang;
+          return (
+            <Pressable key={l.code} onPress={() => setLang(l.code)} style={[styles.langChip, active && styles.langChipActive]}>
+              <Text style={[styles.langNative, active && { color: colors.accent }]}>{l.native}</Text>
+              <Text style={styles.langLabel}>{l.label}</Text>
+              {active && <Ionicons name="checkmark-circle" size={16} color={colors.accent} />}
+            </Pressable>
+          );
+        })}
+      </View>
+
       {/* Glossary */}
-      <SectionLabel>Understanding Panchang</SectionLabel>
+      <SectionLabel>{t('more.understanding')}</SectionLabel>
       <View style={{ gap: spacing.sm }}>
         {GLOSSARY.map((g) => (
           <GlassCard key={g.term} style={styles.glossItem}>
@@ -121,7 +156,7 @@ export default function MoreScreen() {
       </View>
 
       {/* Developer */}
-      <SectionLabel>About the Developer</SectionLabel>
+      <SectionLabel>{t('more.developer')}</SectionLabel>
       <GlassCard highlight style={styles.devCard}>
         <LinearGradient
           colors={['#5A4FCF', '#9D4EDD', '#FF7A1A']}
@@ -164,7 +199,7 @@ export default function MoreScreen() {
           style={styles.supportBtn}
         >
           <Ionicons name="heart" size={18} color="#fff" />
-          <Text style={styles.supportText}>Support via UPI</Text>
+          <Text style={styles.supportText}>{t('more.supportUpi')}</Text>
         </LinearGradient>
       </Pressable>
       <Text style={styles.supportHint}>Your support keeps Panchang free & ad-free 🙏</Text>
@@ -222,6 +257,36 @@ const styles = StyleSheet.create({
   btnPrimaryText: { ...type.label, color: colors.bg, fontWeight: '700' },
   btnGhost: { backgroundColor: 'rgba(245,196,81,0.10)', borderWidth: 1, borderColor: 'rgba(245,196,81,0.25)' },
   btnGhostText: { ...type.label, color: colors.accent },
+
+  remRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  remIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(245,196,81,0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  remTitle: { ...type.h3, color: colors.text },
+  remSub: { ...type.caption, color: colors.textMuted, marginTop: 2 },
+  remStatus: { ...type.label, marginRight: 2 },
+
+  langRow: { flexDirection: 'row', gap: spacing.sm },
+  langChip: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 14,
+    borderRadius: radius.md,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderWidth: 1,
+    borderColor: colors.surfaceBorder,
+  },
+  langChipActive: { backgroundColor: 'rgba(245,196,81,0.12)', borderColor: 'rgba(245,196,81,0.4)' },
+  langNative: { ...type.title, color: colors.text },
+  langLabel: { ...type.caption, color: colors.textMuted, flex: 1 },
 
   glossItem: { flexDirection: 'row', gap: spacing.md, paddingVertical: spacing.md },
   glossIcon: {

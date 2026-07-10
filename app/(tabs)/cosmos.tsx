@@ -9,17 +9,19 @@ import { DetailRow, Divider, GlassCard, Pill, SectionLabel } from '../../compone
 import { colors, radius, spacing, type } from '../../constants/theme';
 import { GRAHA_DETAILS } from '../../lib/graha-details';
 import { computeGrahas, GRAHA_META, GrahaPosition } from '../../lib/grahas';
+import { useI18n } from '../../lib/i18n';
 import { NAKSHATRAS, RASIS } from '../../lib/panchang-data';
 
 export default function CosmosScreen() {
   const router = useRouter();
+  const { t } = useI18n();
   const now = useMemo(() => new Date(), []);
   const grahas = useMemo(() => computeGrahas(now), [now]);
   const [selected, setSelected] = useState<GrahaPosition | null>(null);
 
   return (
     <Screen>
-      <ScreenHeader title="Cosmos" subtitle="Grahas & solar system" />
+      <ScreenHeader title={t('cosmos.title')} subtitle={t('cosmos.subtitle')} />
 
       {/* 3D solar system */}
       <GlassCard highlight style={{ padding: 0, overflow: 'hidden' }}>
@@ -38,11 +40,11 @@ export default function CosmosScreen() {
       <View style={styles.links}>
         <Pressable style={styles.linkBtn} onPress={() => router.push('/kundli')}>
           <Ionicons name="grid" size={18} color={colors.accent} />
-          <Text style={styles.linkText}>Kundli</Text>
+          <Text style={styles.linkText}>{t('cosmos.kundli')}</Text>
         </Pressable>
         <Pressable style={styles.linkBtn} onPress={() => router.push('/transit')}>
           <Ionicons name="pulse" size={18} color={colors.accent} />
-          <Text style={styles.linkText}>Daily Transit</Text>
+          <Text style={styles.linkText}>{t('cosmos.dailyTransit')}</Text>
         </Pressable>
       </View>
 

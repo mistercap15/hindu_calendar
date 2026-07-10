@@ -3,8 +3,12 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SettingsProvider } from '../context/SettingsContext';
+import { initNotifications } from '../lib/notifications';
 
 const BG = '#0B0712';
+
+// Present reminders as banners even while the app is foregrounded.
+initNotifications();
 
 // A dark navigation theme so screens never flash white during transitions.
 const navTheme: Theme = {
@@ -34,6 +38,9 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="day/[date]" options={{ presentation: 'card' }} />
             <Stack.Screen name="location" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="reminders" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="muhurat-finder" options={{ presentation: 'card' }} />
+            <Stack.Screen name="festival/[id]" options={{ presentation: 'card' }} />
             <Stack.Screen name="kundli" options={{ presentation: 'card' }} />
             <Stack.Screen name="transit" options={{ presentation: 'card' }} />
           </Stack>

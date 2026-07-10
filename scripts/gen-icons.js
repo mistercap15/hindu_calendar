@@ -99,7 +99,7 @@ function sunRays(fill) {
 }
 
 // Right-facing (auspicious) swastika as a stroked figure + four quadrant dots.
-function swastika(cx, cy, a, b, t, fill, dotFill) {
+function swastika(cx, cy, a, b, t, fill, dotFill, withDots = true) {
   const d = [
     `M ${cx} ${cy - a} L ${cx} ${cy + a}`,
     `M ${cx - a} ${cy} L ${cx + a} ${cy}`,
@@ -108,10 +108,12 @@ function swastika(cx, cy, a, b, t, fill, dotFill) {
     `M ${cx} ${cy + a} L ${cx - b} ${cy + a}`,
     `M ${cx - a} ${cy} L ${cx - a} ${cy - b}`,
   ].join(' ');
-  const q = a * 0.55;
   let dots = '';
-  for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-    dots += `<circle cx="${f(cx + sx * q)}" cy="${f(cy + sy * q)}" r="${t * 0.42}" fill="${dotFill}"/>`;
+  if (withDots) {
+    const q = a * 0.55;
+    for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      dots += `<circle cx="${f(cx + sx * q)}" cy="${f(cy + sy * q)}" r="${t * 0.42}" fill="${dotFill}"/>`;
+    }
   }
   return `<path d="${d}" stroke="${fill}" stroke-width="${t}" fill="none" stroke-linecap="square" stroke-linejoin="miter"/>${dots}`;
 }
@@ -156,6 +158,10 @@ const foreground = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height=
 const monochrome = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}">${defs}${emblem(FG_SCALE, false)}</svg>`;
 const splash = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}">${defs}${emblem(SPLASH_SCALE, true)}</svg>`;
 
+// Android status-bar notification icon: a bold WHITE swastika silhouette on
+// transparent (Android masks by alpha), no dots (they'd vanish at 24dp).
+const notif = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}">${swastika(CX, CY, 300, 210, 104, '#FFFFFF', '#FFFFFF', false)}</svg>`;
+
 async function render(svg, file, size = S) {
   await sharp(Buffer.from(svg)).resize(size, size).png().toFile(path.join(OUT, file));
   console.log('wrote', file, size + 'px');
@@ -169,6 +175,7 @@ async function render(svg, file, size = S) {
   await render(splash, 'splash-icon.png'); // 1024
   await render(fullIcon, 'favicon.png', 196); // 196 web favicon
   await render(fullIcon, 'icon-play-512.png', 512); // 512 Play Store
+  await render(notif, 'notification-icon.png', 96); // 96 white status-bar icon
 
   // Report farthest feature (bottom corner of the rounded card) from centre.
   const acx = CW / 2 - RX, acy = CH / 2 - RX;

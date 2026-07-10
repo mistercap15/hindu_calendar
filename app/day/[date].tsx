@@ -10,6 +10,7 @@ import { colors, spacing, type } from '../../constants/theme';
 import { useSettings } from '../../context/SettingsContext';
 import { getFestivals } from '../../lib/festivals';
 import { formatTime, formatTimeRange, longDate } from '../../lib/format';
+import { useI18n } from '../../lib/i18n';
 import { getAuspiciousYogas, getMuhurats, getPanchang } from '../../lib/panchang';
 
 const qualityColor = { good: '#3FB984', bad: '#C9184A', neutral: '#9A7B3A' } as const;
@@ -19,6 +20,7 @@ export default function DayDetail() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { location } = useSettings();
+  const { t } = useI18n();
 
   const date = useMemo(() => {
     const [y, m, d] = (dateParam || '').split('-').map(Number);
@@ -42,7 +44,7 @@ export default function DayDetail() {
         <Pressable onPress={() => router.back()} hitSlop={10} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
-        <Text style={styles.topTitle}>Panchang</Text>
+        <Text style={styles.topTitle}>{t('day.panchang')}</Text>
         <View style={{ width: 38 }} />
       </View>
 
@@ -66,7 +68,7 @@ export default function DayDetail() {
 
         {festivals.length > 0 && (
           <>
-            <SectionLabel>Festivals & Vrats</SectionLabel>
+            <SectionLabel>{t('day.festivalsVrats')}</SectionLabel>
             <View style={{ gap: spacing.sm }}>
               {festivals.map((f, i) => (
                 <GlassCard key={i} style={styles.festItem}>
@@ -83,7 +85,7 @@ export default function DayDetail() {
         )}
 
         {/* Five limbs */}
-        <SectionLabel>The Five Limbs</SectionLabel>
+        <SectionLabel>{t('day.fiveLimbs')}</SectionLabel>
         <GlassCard>
           <DetailRow label="Tithi" value={`${p.paksha.name} ${p.tithi.displayName}`} sub={endLabel(p.tithi.end)} accent={colors.accent} />
           <Divider />
@@ -97,7 +99,7 @@ export default function DayDetail() {
         </GlassCard>
 
         {/* Nakshatra detail */}
-        <SectionLabel>Nakshatra · {p.nakshatra.name}</SectionLabel>
+        <SectionLabel>{t('today.nakshatra')} · {p.nakshatra.name}</SectionLabel>
         <GlassCard>
           <DetailRow label="Deity" value={p.nakshatra.deity} />
           <Divider />
@@ -109,7 +111,7 @@ export default function DayDetail() {
         </GlassCard>
 
         {/* Sun, Moon & calendar */}
-        <SectionLabel>Sun, Moon & Lunar Calendar</SectionLabel>
+        <SectionLabel>{t('day.sunMoon')}</SectionLabel>
         <GlassCard>
           <DetailRow label="Sunrise" value={formatTime(p.sun.rise)} accent={colors.accentWarm} />
           <Divider />
@@ -133,7 +135,7 @@ export default function DayDetail() {
         {/* Auspicious yogas */}
         {yogas.length > 0 && (
           <>
-            <SectionLabel>Auspicious Yogas</SectionLabel>
+            <SectionLabel>{t('muhurat.auspiciousYogas')}</SectionLabel>
             <GlassCard>
               {yogas.map((y, i) => (
                 <React.Fragment key={i}>
@@ -146,7 +148,7 @@ export default function DayDetail() {
         )}
 
         {/* Muhurats */}
-        <SectionLabel>Muhurat</SectionLabel>
+        <SectionLabel>{t('day.muhurat')}</SectionLabel>
         <View style={{ gap: spacing.sm }}>
           {muhurats.map((m) => (
             <GlassCard key={m.name} style={styles.muhurat}>
