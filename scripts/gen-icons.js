@@ -19,7 +19,10 @@ const CY = S / 2;
 
 const FG_SCALE = 0.66; // adaptive foreground (card corners land ~277px ≈ 0.270R, safe < 0.305)
 const FULL_SCALE = 0.8; // legacy/full square icon (corners not masked)
-const SPLASH_SCALE = 0.86;
+// Android 12+ masks the splash icon to a CIRCLE, so the rectangular card must
+// fit within it — same safe-zone treatment as the adaptive foreground, else the
+// bottom corners get clipped. Kept a touch smaller than FG for extra margin.
+const SPLASH_SCALE = 0.62;
 
 // Calendar card geometry (local coords, slight downward bias so the header +
 // binding rings up top stay visually centred under the mask).
