@@ -12,6 +12,7 @@ import { GlassCard, SectionLabel } from '../../components/ui';
 import { colors, radius, spacing, type } from '../../constants/theme';
 import { useSettings } from '../../context/SettingsContext';
 import { LANGUAGES, useI18n } from '../../lib/i18n';
+import { promptReview } from '../../lib/rate';
 
 const UPI_QR = require('../../assets/images/upi-qr.png');
 
@@ -124,6 +125,35 @@ export default function MoreScreen() {
         </GlassCard>
       </Pressable>
 
+      {/* Devotion & tools */}
+      <SectionLabel>{t('more.tools')}</SectionLabel>
+      <View style={{ gap: spacing.sm }}>
+        <Pressable onPress={() => router.push('/aarti')}>
+          <GlassCard style={styles.remRow}>
+            <View style={styles.remIcon}>
+              <Ionicons name="musical-notes" size={20} color={colors.accent} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.remTitle}>{t('more.aarti')}</Text>
+              <Text style={styles.remSub}>{t('more.aartiSub')}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
+          </GlassCard>
+        </Pressable>
+        <Pressable onPress={() => router.push('/janma-tithi')}>
+          <GlassCard style={styles.remRow}>
+            <View style={styles.remIcon}>
+              <Ionicons name="gift" size={20} color={colors.accent} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.remTitle}>{t('more.janma')}</Text>
+              <Text style={styles.remSub}>{t('more.janmaSub')}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
+          </GlassCard>
+        </Pressable>
+      </View>
+
       {/* Language */}
       <SectionLabel>{t('more.language')}</SectionLabel>
       <View style={styles.langRow}>
@@ -203,6 +233,11 @@ export default function MoreScreen() {
         </LinearGradient>
       </Pressable>
       <Text style={styles.supportHint}>Your support keeps Panchang free & ad-free 🙏</Text>
+
+      <Pressable style={styles.rateBtn} onPress={() => promptReview()}>
+        <Ionicons name="star" size={16} color={colors.accent} />
+        <Text style={styles.rateText}>{t('more.rate')}</Text>
+      </Pressable>
 
       <Text style={styles.aboutVersion}>Panchang · Version 1.0.0</Text>
       <Text style={styles.disclaimer}>
@@ -337,6 +372,20 @@ const styles = StyleSheet.create({
   },
   supportText: { ...type.title, color: '#fff', fontWeight: '800' },
   supportHint: { ...type.caption, color: colors.textMuted, textAlign: 'center', marginTop: spacing.sm },
+
+  rateBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: spacing.md,
+    paddingVertical: 13,
+    borderRadius: radius.md,
+    backgroundColor: 'rgba(245,196,81,0.10)',
+    borderWidth: 1,
+    borderColor: 'rgba(245,196,81,0.25)',
+  },
+  rateText: { ...type.label, color: colors.accent },
 
   aboutVersion: { ...type.caption, color: colors.textFaint, marginTop: spacing.xl, textAlign: 'center' },
   disclaimer: { ...type.caption, color: colors.textFaint, marginTop: spacing.md, lineHeight: 17, textAlign: 'center' },

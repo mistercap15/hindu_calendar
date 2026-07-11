@@ -31,10 +31,13 @@ type SettingsContextValue = {
   setReminders: (patch: Partial<ReminderPrefs>) => void;
   lang: Lang;
   setLang: (l: Lang) => void;
+  onboarded: boolean;
+  completeOnboarding: () => void;
 };
 
 const STORAGE_KEY = 'hc.location.v1';
 const LANG_KEY = 'hc.lang.v1';
+const ONBOARDED_KEY = 'hc.onboarded.v1';
 const BIRTH_KEY = 'hc.birth.v1';
 const PROFILES_KEY = 'hc.profiles.v1';
 const ACTIVE_KEY = 'hc.activeProfile.v1';
@@ -48,22 +51,26 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
   const [reminders, setRemindersState] = useState<ReminderPrefs>(DEFAULT_REMINDERS);
   const [lang, setLangState] = useState<Lang>('en');
+  const [onboarded, setOnboarded] = useState(true); // assume done until storage says otherwise
   const [ready, setReady] = useState(false);
   const [locating, setLocating] = useState(false);
 
   useEffect(() => {
     (async () => {
       try {
-        const [raw, profilesRaw, activeRaw, birthRaw, remRaw, langRaw] = await Promise.all([
+        const [raw, profilesRaw, activeRaw, birthRaw, remRaw, langRaw, onboardedRaw] = await Promise.all([
           AsyncStorage.getItem(STORAGE_KEY),
           AsyncStorage.getItem(PROFILES_KEY),
           AsyncStorage.getItem(ACTIVE_KEY),
           AsyncStorage.getItem(BIRTH_KEY),
           AsyncStorage.getItem(REMINDERS_KEY),
           AsyncStorage.getItem(LANG_KEY),
+          AsyncStorage.getItem(ONBOARDED_KEY),
         ]);
         if (raw) setLocation(JSON.parse(raw));
         if (langRaw === 'en' || langRaw === 'hi') setLangState(langRaw);
+        // Existing installs (they have a saved location) skip onboarding.
+        setOnboarded(onboardedRaw === '1' || !!raw);
         if (profilesRaw) {
           const list: BirthProfile[] = JSON.parse(profilesRaw);
           setProfiles(list);
@@ -93,6 +100,11 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
     AsyncStorage.setItem(LANG_KEY, l).catch(() => {});
+  }, []);
+
+  const completeOnboarding = useCallback(() => {
+    setOnboarded(true);
+    AsyncStorage.setItem(ONBOARDED_KEY, '1').catch(() => {});
   }, []);
 
   const setReminders = useCallback((patch: Partial<ReminderPrefs>) => {
@@ -215,6 +227,8 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         setReminders,
         lang,
         setLang,
+        onboarded,
+        completeOnboarding,
       }}
     >
       {children}

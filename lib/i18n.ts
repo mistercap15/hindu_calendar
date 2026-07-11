@@ -168,6 +168,47 @@ const en: Dict = {
   'fest.fasting': 'Fasting (Vrat)',
   'fest.katha': 'The story (Katha)',
   'fest.mantra': 'MANTRA',
+
+  // Aarti & mantras
+  'aarti.title': 'Aarti & Mantras',
+  'aarti.subtitle': 'Devotional texts, offline',
+  'aarti.all': 'All',
+  'aarti.aarti': 'Aarti',
+  'aarti.mantra': 'Mantra',
+  'aarti.textSize': 'Text size',
+  'aarti.transliteration': 'TRANSLITERATION',
+  'aarti.meaning': 'MEANING',
+  'aarti.note': 'Traditional texts. Regional wording varies — follow your family’s practice.',
+
+  // Janma tithi
+  'janma.title': 'Janma Tithi',
+  'janma.intro': 'Your Hindu birthday falls on the tithi you were born on, not the English date. Pick a date to find it.',
+  'janma.yourTithi': 'BORN ON',
+  'janma.upcoming': 'UPCOMING JANMA TITHI',
+  'janma.none': 'No occurrences found in the next few years.',
+  'janma.note': 'The janma tithi returns once each year, drifting a few weeks against the English calendar — and about a month later in an Adhik Maas year.',
+
+  // Onboarding
+  'onb.welcomeTitle': 'Welcome to Hindu Calendar',
+  'onb.welcomeBody': 'An accurate panchang — tithi, nakshatra, festivals and muhurats — computed on your device. Free, ad-free and fully offline.',
+  'onb.locationTitle': 'Where are you?',
+  'onb.locationBody': 'Sunrise, sunset and every muhurat are calculated for your exact location.',
+  'onb.orPick': 'OR PICK A CITY',
+  'onb.selected': 'Selected',
+  'onb.remindTitle': 'Never miss a vrat',
+  'onb.remindBody': 'Get a gentle morning panchang and reminders the evening before Ekadashi, festivals and vrats. You can change this any time.',
+  'onb.continue': 'Continue',
+  'onb.skip': 'Skip',
+  'onb.enableReminders': 'Enable reminders',
+  'onb.notNow': 'Not now',
+
+  // More additions
+  'more.aarti': 'Aarti & Mantras',
+  'more.aartiSub': 'Aartis, mantras and their meaning',
+  'more.janma': 'Janma Tithi',
+  'more.janmaSub': 'Find your Hindu birthday',
+  'more.rate': 'Rate this app',
+  'more.tools': 'Devotion & Tools',
 };
 
 const hi: Dict = {
@@ -322,6 +363,47 @@ const hi: Dict = {
   'fest.fasting': 'उपवास (व्रत)',
   'fest.katha': 'कथा',
   'fest.mantra': 'मंत्र',
+
+  // Aarti & mantras
+  'aarti.title': 'आरती और मंत्र',
+  'aarti.subtitle': 'भक्ति पाठ, बिना इंटरनेट',
+  'aarti.all': 'सभी',
+  'aarti.aarti': 'आरती',
+  'aarti.mantra': 'मंत्र',
+  'aarti.textSize': 'अक्षर आकार',
+  'aarti.transliteration': 'उच्चारण',
+  'aarti.meaning': 'अर्थ',
+  'aarti.note': 'पारंपरिक पाठ। क्षेत्र अनुसार शब्द भिन्न हो सकते हैं — अपने परिवार की परंपरा का पालन करें।',
+
+  // Janma tithi
+  'janma.title': 'जन्म तिथि',
+  'janma.intro': 'आपका हिंदू जन्मदिन उस तिथि पर आता है जिस पर आपका जन्म हुआ, अंग्रेज़ी तारीख़ पर नहीं। तिथि जानने के लिए तारीख़ चुनें।',
+  'janma.yourTithi': 'जन्म तिथि',
+  'janma.upcoming': 'आगामी जन्म तिथि',
+  'janma.none': 'आने वाले वर्षों में कोई तिथि नहीं मिली।',
+  'janma.note': 'जन्म तिथि वर्ष में एक बार आती है और अंग्रेज़ी कैलेंडर से कुछ सप्ताह आगे-पीछे होती है — अधिक मास वाले वर्ष में लगभग एक माह बाद।',
+
+  // Onboarding
+  'onb.welcomeTitle': 'हिंदू कैलेंडर में आपका स्वागत है',
+  'onb.welcomeBody': 'सटीक पंचांग — तिथि, नक्षत्र, त्योहार और मुहूर्त — आपके फ़ोन पर ही गणना। निःशुल्क, विज्ञापन रहित और पूर्णतः ऑफ़लाइन।',
+  'onb.locationTitle': 'आप कहाँ हैं?',
+  'onb.locationBody': 'सूर्योदय, सूर्यास्त और हर मुहूर्त आपके स्थान के अनुसार गणना किए जाते हैं।',
+  'onb.orPick': 'या शहर चुनें',
+  'onb.selected': 'चयनित',
+  'onb.remindTitle': 'कोई व्रत न चूकें',
+  'onb.remindBody': 'प्रातः पंचांग और एकादशी, त्योहार व व्रत से एक दिन पहले अनुस्मारक पाएँ। इसे कभी भी बदल सकते हैं।',
+  'onb.continue': 'आगे बढ़ें',
+  'onb.skip': 'छोड़ें',
+  'onb.enableReminders': 'अनुस्मारक चालू करें',
+  'onb.notNow': 'अभी नहीं',
+
+  // More additions
+  'more.aarti': 'आरती और मंत्र',
+  'more.aartiSub': 'आरती, मंत्र और उनका अर्थ',
+  'more.janma': 'जन्म तिथि',
+  'more.janmaSub': 'अपना हिंदू जन्मदिन जानें',
+  'more.rate': 'ऐप को रेट करें',
+  'more.tools': 'भक्ति और साधन',
 };
 
 const TABLES: Record<Lang, Dict> = { en, hi };

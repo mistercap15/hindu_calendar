@@ -14,6 +14,7 @@
     },
     "android": {
       "package": "com.khilan.hinducalendar",
+      "playStoreUrl": "https://play.google.com/store/apps/details?id=com.khilan.hinducalendar",
       "adaptiveIcon": {
         "backgroundColor": "#0B0712",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
