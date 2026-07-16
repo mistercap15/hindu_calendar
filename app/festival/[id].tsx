@@ -80,7 +80,7 @@ export default function FestivalDetail() {
           end={{ x: 1, y: 1 }}
           style={styles.hero}
         >
-          <FestivalArtwork id={meta.id} deity={meta.deity} size={116} />
+          <FestivalArtwork id={meta.id} deity={meta.deity} name={meta.name} size={116} />
           <Text style={styles.heroName}>{meta.name}</Text>
           {meta.deity ? <Text style={styles.heroDeity}>{meta.deity}</Text> : null}
           <Pressable style={styles.shareFestivalBtn} onPress={onShareFestival} disabled={sharing}>

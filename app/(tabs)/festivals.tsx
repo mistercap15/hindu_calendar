@@ -56,7 +56,7 @@ export default function FestivalsScreen() {
           >
             <Text style={styles.featuredLabel}>{t('festivals.nextBig')}</Text>
             <View style={styles.featuredRow}>
-              <FestivalArtwork id={featured.id} deity={featured.deity} size={72} />
+              <FestivalArtwork id={featured.id} deity={featured.deity} name={featured.name} size={72} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.featuredName}>{featured.name}</Text>
                 <Text style={styles.featuredDate}>
@@ -96,7 +96,7 @@ export default function FestivalsScreen() {
                   {o.date.toLocaleDateString([], { month: 'short' }).toUpperCase()}
                 </Text>
               </View>
-              <FestivalArtwork id={o.id} deity={o.deity} size={48} animated={false} />
+              <FestivalArtwork id={o.id} deity={o.deity} name={o.name} size={48} animated={false} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.itemName} numberOfLines={1}>
                   {o.name}

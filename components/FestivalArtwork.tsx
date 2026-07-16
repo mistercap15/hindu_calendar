@@ -19,6 +19,8 @@ export type FestivalArtworkVariant =
   | 'rath'
   | 'ganesha'
   | 'vishnu'
+  | 'ekadashi'
+  | 'devshayani'
   | 'diya'
   | 'shiva'
   | 'durga'
@@ -45,10 +47,12 @@ export type FestivalArtworkVariant =
   | 'kite'
   | 'default';
 
-export function festivalArtworkVariant(id?: string, deity?: string): FestivalArtworkVariant {
-  const key = `${id ?? ''} ${deity ?? ''}`.toLowerCase();
+export function festivalArtworkVariant(id?: string, deity?: string, name?: string): FestivalArtworkVariant {
+  const key = `${id ?? ''} ${deity ?? ''} ${name ?? ''}`.toLowerCase();
   if (key.includes('rath') || key.includes('jagannath')) return 'rath';
   if (key.includes('ganesh') || key.includes('ganesha') || key.includes('sankashti')) return 'ganesha';
+  if (key.includes('devshayani') || key.includes('dev shayani') || key.includes('shayani')) return 'devshayani';
+  if (key.includes('ekadashi')) return 'ekadashi';
   if (key.includes('janmashtami') || key.includes('krishna')) return 'krishna';
   if (key.includes('ramnavami') || key.includes('rama')) return 'rama';
   if (key.includes('hanuman')) return 'hanuman';
@@ -70,17 +74,17 @@ export function festivalArtworkVariant(id?: string, deity?: string): FestivalArt
   if (key.includes('shiv')) return 'shiva';
   if (key.includes('durga') || key.includes('dussehra') || key.includes('navaratri')) return 'durga';
   if (key.includes('diwali') || key.includes('dhanteras') || key.includes('kartik')) return 'diya';
-  if (key.includes('ekadashi') || key.includes('vishnu')) return 'vishnu';
+  if (key.includes('vishnu')) return 'vishnu';
   if (key.includes('purnima') || key.includes('moon')) return 'moon';
   if (key.includes('ugadi') || key.includes('gudi') || key.includes('akshaya') || key.includes('brahma')) return 'newYear';
   if (key.includes('buddha')) return 'lotus';
   return 'default';
 }
 
-type Props = { id?: string; deity?: string; variant?: FestivalArtworkVariant; size?: number; animated?: boolean };
+type Props = { id?: string; deity?: string; name?: string; variant?: FestivalArtworkVariant; size?: number; animated?: boolean };
 
-export function FestivalArtwork({ id, deity, variant, size = 88, animated = true }: Props) {
-  const kind = variant ?? festivalArtworkVariant(id, deity);
+export function FestivalArtwork({ id, deity, name, variant, size = 88, animated = true }: Props) {
+  const kind = variant ?? festivalArtworkVariant(id, deity, name);
   const pulse = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -115,6 +119,8 @@ export function FestivalArtwork({ id, deity, variant, size = 88, animated = true
           {kind === 'rath' && <Rath />}
           {kind === 'ganesha' && <Ganesha />}
           {kind === 'vishnu' && <Vishnu />}
+          {kind === 'ekadashi' && <Ekadashi />}
+          {kind === 'devshayani' && <Devshayani />}
           {kind === 'diya' && <Diya />}
           {kind === 'shiva' && <Shiva />}
           {kind === 'durga' && <Durga />}
@@ -153,6 +159,8 @@ function Mandala() { return <G opacity=".23"><Circle cx="60" cy="60" r="45" fill
 function Rath() { return <G><Polygon points="60,12 25,45 95,45" fill="url(#saffron)"/><Path d="M31 45h58v36H31z" fill="#8B1E3F"/><Path d="M39 50h42v24H39z" fill="#F5C451" opacity=".25"/><Circle cx="45" cy="89" r="10" fill="#241544" stroke="url(#gold)" strokeWidth="5"/><Circle cx="75" cy="89" r="10" fill="#241544" stroke="url(#gold)" strokeWidth="5"/><Line x1="23" y1="93" x2="97" y2="93" stroke="#F5C451" strokeWidth="3"/><Circle cx="60" cy="62" r="13" fill="#111"/><Circle cx="55" cy="60" r="2.3" fill="#fff"/><Circle cx="65" cy="60" r="2.3" fill="#fff"/><Path d="M52 70Q60 75 68 70" stroke="#E33" strokeWidth="3" fill="none"/><SvgText x="60" y="38" fontSize="14" fill="#3A1B00" fontWeight="700" textAnchor="middle">ॐ</SvgText></G>; }
 function Ganesha() { return <G><Path d="M39 44q21-25 42 0q7 9 4 24q-4 24-25 27q-21-3-25-27q-3-15 4-24z" fill="url(#pink)"/><Path d="M37 59C18 49 18 75 38 72" fill="none" stroke="#F5C451" strokeWidth="8" strokeLinecap="round"/><Path d="M83 59c19-10 19 16-1 13" fill="none" stroke="#F5C451" strokeWidth="8" strokeLinecap="round"/><Path d="M59 62c14 13 7 30-9 29" fill="none" stroke="#FFF0B8" strokeWidth="10" strokeLinecap="round"/><Circle cx="51" cy="54" r="3" fill="#241544"/><Circle cx="69" cy="54" r="3" fill="#241544"/><Path d="M46 38q14-23 28 0" fill="url(#gold)"/><Path d="M39 84h42" stroke="#F5C451" strokeWidth="5" strokeLinecap="round"/></G>; }
 function Vishnu() { return <G><Circle cx="60" cy="58" r="20" fill="#3F88C5"/><Path d="M60 22v67" stroke="url(#gold)" strokeWidth="4"/><Circle cx="60" cy="38" r="13" fill="none" stroke="url(#gold)" strokeWidth="4"/><Path d="M42 70q18 17 36 0" stroke="#F5C451" strokeWidth="5" fill="none" strokeLinecap="round"/><Ellipse cx="60" cy="58" rx="5" ry="10" fill="#FBF3E4"/><Path d="M49 29q11-18 22 0" fill="url(#teal)"/><Circle cx="60" cy="19" r="4" fill="#5A4FCF"/></G>; }
+function Ekadashi() { return <G><Circle cx="43" cy="43" r="21" fill="#FBF3E4"/><Circle cx="52" cy="36" r="21" fill="#190B34"/><Path d="M60 29v39" stroke="url(#gold)" strokeWidth="4" strokeLinecap="round"/><Path d="M48 47q12 13 24 0" stroke="url(#gold)" strokeWidth="4" fill="none" strokeLinecap="round"/><Circle cx="60" cy="74" r="7" fill="#F5C451"/><Path d="M33 91c12-9 42-9 54 0" stroke="#8AF3D4" strokeWidth="4" fill="none" strokeLinecap="round"/><SvgText x="60" y="100" fontSize="13" fill="#F5C451" fontWeight="800" textAnchor="middle">11</SvgText></G>; }
+function Devshayani() { return <G><Path d="M27 80c15-13 25 13 39 0s24 12 35 1" stroke="url(#teal)" strokeWidth="7" fill="none" strokeLinecap="round"/><Path d="M33 92c13-10 47-10 61 0" stroke="#F5C451" strokeWidth="4" fill="none" strokeLinecap="round"/><Path d="M37 59c18-18 45-18 55 2c-20 17-47 17-65 2c4-2 7-3 10-4z" fill="#3F88C5"/><Circle cx="52" cy="52" r="13" fill="#7BDFF2"/><Path d="M48 52h8" stroke="#241544" strokeWidth="2" strokeLinecap="round"/><Path d="M28 49c16-19 43-24 66-10" stroke="url(#gold)" strokeWidth="5" fill="none" strokeLinecap="round"/><Path d="M76 31q12-12 22 2q-14 3-20 14q-4-7-2-16z" fill="url(#teal)"/><SvgText x="63" y="105" fontSize="11" fill="#F5C451" fontWeight="800" textAnchor="middle">हरि शयन</SvgText></G>; }
 function Diya() { return <G><Path d="M28 72q32 28 64 0q-9 24-32 24T28 72z" fill="url(#gold)"/><Path d="M60 61c-12-15 3-28 0-39c14 14 20 30 0 39z" fill="url(#saffron)"/><Circle cx="60" cy="76" r="10" fill="#FF5C8A" opacity=".35"/><Line x1="35" y1="101" x2="85" y2="101" stroke="#F5C451" strokeWidth="3" strokeLinecap="round"/></G>; }
 function Shiva() { return <G><Path d="M60 19v58" stroke="#F5C451" strokeWidth="5" strokeLinecap="round"/><Path d="M38 34c7 10 37 10 44 0" stroke="#F5C451" strokeWidth="5" fill="none" strokeLinecap="round"/><Path d="M43 22c8 10 26 10 34 0" stroke="#F5C451" strokeWidth="5" fill="none" strokeLinecap="round"/><Circle cx="60" cy="86" r="17" fill="#2E1A52" stroke="#9D4EDD" strokeWidth="4"/><Path d="M50 85h20M48 93h24" stroke="#FBF3E4" strokeWidth="3"/></G>; }
 function Durga() { return <G><Circle cx="60" cy="50" r="20" fill="url(#saffron)"/><Path d="M34 80q26-29 52 0" fill="#C9184A"/><Path d="M60 20l7 19H53z" fill="url(#gold)"/><Path d="M32 38l56 40M88 38L32 78" stroke="#F5C451" strokeWidth="4" strokeLinecap="round"/><Circle cx="52" cy="49" r="2.5" fill="#241544"/><Circle cx="68" cy="49" r="2.5" fill="#241544"/></G>; }

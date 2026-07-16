@@ -24,7 +24,7 @@ export const FestivalShareCard = forwardRef<View, Props>(({ festival, date }, re
     </View>
 
     <View style={styles.heroRing}>
-      <FestivalArtwork id={festival.id} deity={festival.deity} size={142} animated={false} />
+      <FestivalArtwork id={festival.id} deity={festival.deity} name={festival.name} size={142} animated={false} />
     </View>
 
     <Text style={styles.title}>{festival.name}</Text>
