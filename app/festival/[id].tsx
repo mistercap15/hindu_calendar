@@ -1,10 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as Sharing from 'expo-sharing';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { captureRef } from 'react-native-view-shot';
 import { CosmicBackground } from '../../components/CosmicBackground';
+import { FestivalArtwork } from '../../components/FestivalArtwork';
+import { FestivalShareCard } from '../../components/FestivalShareCard';
 import { colors, radius, spacing, type } from '../../constants/theme';
 import { useSettings } from '../../context/SettingsContext';
 import { getFestivalMeta, nextOccurrence } from '../../lib/festivals';
@@ -23,6 +27,24 @@ export default function FestivalDetail() {
   const meta = useMemo(() => getFestivalMeta(id), [id]);
   const guide = FESTIVAL_GUIDE[id] ?? {};
   const next = useMemo(() => (meta ? nextOccurrence(id, location.lat, location.lng) : undefined), [id, meta, location.lat, location.lng]);
+  const shotRef = useRef<View>(null);
+  const [sharing, setSharing] = useState(false);
+
+  const onShareFestival = async () => {
+    if (!meta || sharing) return;
+    setSharing(true);
+    try {
+      await captureRef(shotRef, { format: 'png', quality: 1 });
+      const uri = await captureRef(shotRef, { format: 'png', quality: 1 });
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: meta.name });
+      }
+    } catch {
+      // User cancelled or capture failed — keep the detail screen uninterrupted.
+    } finally {
+      setSharing(false);
+    }
+  };
 
   if (!meta) {
     return (
@@ -58,9 +80,13 @@ export default function FestivalDetail() {
           end={{ x: 1, y: 1 }}
           style={styles.hero}
         >
-          <Text style={styles.heroEmoji}>{meta.emoji}</Text>
+          <FestivalArtwork id={meta.id} deity={meta.deity} size={116} />
           <Text style={styles.heroName}>{meta.name}</Text>
           {meta.deity ? <Text style={styles.heroDeity}>{meta.deity}</Text> : null}
+          <Pressable style={styles.shareFestivalBtn} onPress={onShareFestival} disabled={sharing}>
+            {sharing ? <ActivityIndicator size="small" color={colors.accent} /> : <Ionicons name="share-social" size={14} color={colors.accent} />}
+            <Text style={styles.shareFestivalText}>Share festival card</Text>
+          </Pressable>
           {next && (
             <Pressable style={styles.nextPill} onPress={() => router.push(`/day/${dateKey(next)}`)}>
               <Ionicons name="calendar" size={13} color={colors.accent} />
@@ -114,6 +140,10 @@ export default function FestivalDetail() {
           </View>
         )}
 
+        <View style={styles.offscreen} pointerEvents="none" collapsable={false}>
+          <FestivalShareCard ref={shotRef} festival={meta} date={next} />
+        </View>
+
         <Text style={styles.disclaimer}>
           Observances and dates vary by region and tradition. Please follow your family’s custom and local panchang.
         </Text>
@@ -141,9 +171,21 @@ const styles = StyleSheet.create({
   missing: { ...type.body, color: colors.textMuted, textAlign: 'center', marginTop: spacing.xl },
 
   hero: { borderRadius: radius.xl, padding: spacing.xl, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,92,138,0.3)' },
-  heroEmoji: { fontSize: 56 },
   heroName: { ...type.h1, fontSize: 26, color: colors.text, marginTop: spacing.sm, textAlign: 'center' },
   heroDeity: { ...type.label, color: colors.accent, marginTop: 4 },
+  shareFestivalBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    marginTop: spacing.lg,
+    paddingHorizontal: 15,
+    paddingVertical: 9,
+    borderRadius: 999,
+    backgroundColor: 'rgba(245,196,81,0.13)',
+    borderWidth: 1,
+    borderColor: 'rgba(245,196,81,0.32)',
+  },
+  shareFestivalText: { ...type.label, color: colors.accent, fontWeight: '800' },
   nextPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -180,5 +222,6 @@ const styles = StyleSheet.create({
   mantraLabel: { ...type.micro, color: colors.accent, letterSpacing: 1.5 },
   mantraText: { ...type.h3, color: colors.text, marginTop: spacing.sm, textAlign: 'center', lineHeight: 30 },
 
+  offscreen: { position: 'absolute', left: -9999, top: 0 },
   disclaimer: { ...type.caption, color: colors.textFaint, marginTop: spacing.xl, lineHeight: 17, textAlign: 'center' },
 });
