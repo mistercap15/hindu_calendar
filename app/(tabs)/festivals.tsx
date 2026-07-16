@@ -2,6 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { FestivalArtwork } from '../../components/FestivalArtwork';
 import { Screen, ScreenHeader } from '../../components/Screen';
 import { GlassCard, Pill } from '../../components/ui';
 import { colors, radius, spacing, type } from '../../constants/theme';
@@ -55,7 +56,7 @@ export default function FestivalsScreen() {
           >
             <Text style={styles.featuredLabel}>{t('festivals.nextBig')}</Text>
             <View style={styles.featuredRow}>
-              <Text style={styles.featuredEmoji}>{featured.emoji}</Text>
+              <FestivalArtwork id={featured.id} deity={featured.deity} name={featured.name} size={72} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.featuredName}>{featured.name}</Text>
                 <Text style={styles.featuredDate}>
@@ -95,7 +96,7 @@ export default function FestivalsScreen() {
                   {o.date.toLocaleDateString([], { month: 'short' }).toUpperCase()}
                 </Text>
               </View>
-              <Text style={styles.itemEmoji}>{o.emoji}</Text>
+              <FestivalArtwork id={o.id} deity={o.deity} name={o.name} size={48} animated={false} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.itemName} numberOfLines={1}>
                   {o.name}
@@ -125,7 +126,6 @@ const styles = StyleSheet.create({
   },
   featuredLabel: { ...type.micro, color: colors.accentPink },
   featuredRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.sm },
-  featuredEmoji: { fontSize: 44 },
   featuredName: { ...type.h1, fontSize: 26, color: colors.text },
   featuredDate: { ...type.title, color: colors.accent, marginTop: 2 },
   featuredDesc: { ...type.body, color: colors.textDim, marginTop: spacing.md, lineHeight: 21 },
@@ -156,7 +156,6 @@ const styles = StyleSheet.create({
   },
   dateBadgeDay: { ...type.h3, color: colors.accent, lineHeight: 22 },
   dateBadgeMon: { ...type.micro, fontSize: 9, color: colors.textMuted },
-  itemEmoji: { fontSize: 26 },
   itemName: { ...type.title, color: colors.text },
   itemRel: { ...type.caption, color: colors.textMuted, marginTop: 2 },
   empty: { ...type.body, color: colors.textMuted, textAlign: 'center', marginTop: spacing.xl },
