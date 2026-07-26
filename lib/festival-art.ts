@@ -8,6 +8,8 @@
  * The exact same markup was rendered to PNG and reviewed before shipping, so
  * what the app draws matches the approved pilot.
  */
+import { PACK } from './festival-pack';
+
 const DEFS = `
 <defs>
   <linearGradient id="gold" x1="0" y1="0" x2="0.35" y2="1">
@@ -352,6 +354,40 @@ export const FESTIVAL_ART: Record<string, string> = {
 
 export function artNameForFestival(id: string): string | undefined {
   return FESTIVAL_ART[id];
+}
+
+/**
+ * Festival → licensed icon-pack slug (assets/icons, inlined in festival-pack).
+ * These take priority over the built-in custom art; anything not listed here
+ * falls back to FESTIVAL_ART, then to the emoji.
+ */
+export const FESTIVAL_PACK: Record<string, string> = {
+  diwali: 'diya',
+  dhanteras: 'dhan-kumbh',
+  'kartik-purnima': 'diya',
+  'ganesh-chaturthi': 'lord-ganesh',
+  sankashti: 'lord-ganesh',
+  janmashtami: 'lord-krishna',
+  'gita-jayanti': 'lord-krishna',
+  ekadashi: 'sankh',
+  'maha-shivaratri': 'lord-shiva',
+  navaratri: 'goddess-durga',
+  'durga-ashtami': 'goddess-durga',
+  dussehra: 'lord-ram',
+  ramnavami: 'lord-ram',
+  'hanuman-jayanti': 'lord-hanuman',
+  'vasant-panchami': 'goddess-saraswati',
+  ugadi: 'lord-brahma',
+  'akshaya-tritiya': 'goddess-laxmi',
+};
+
+/** Resolve a festival's artwork: pack SVG first, then custom art, else null
+ *  (caller shows the emoji). Pack SVGs are self-contained so need no uid. */
+export function festivalXml(id: string, uid: string): string | null {
+  const slug = FESTIVAL_PACK[id];
+  if (slug && PACK[slug]) return PACK[slug];
+  const name = artNameForFestival(id);
+  return name ? festivalArtXml(name, uid) : null;
 }
 
 /** Festival-specific greeting for the shareable card. Falls back to the name. */
