@@ -2,6 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { FestivalIcon } from '../../components/FestivalIcon';
 import { Screen, ScreenHeader } from '../../components/Screen';
 import { GlassCard, Pill } from '../../components/ui';
 import { colors, radius, spacing, type } from '../../constants/theme';
@@ -55,7 +56,7 @@ export default function FestivalsScreen() {
           >
             <Text style={styles.featuredLabel}>{t('festivals.nextBig')}</Text>
             <View style={styles.featuredRow}>
-              <Text style={styles.featuredEmoji}>{featured.emoji}</Text>
+              <FestivalIcon id={featured.id} emoji={featured.emoji} size={56} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.featuredName}>{featured.name}</Text>
                 <Text style={styles.featuredDate}>
@@ -95,7 +96,7 @@ export default function FestivalsScreen() {
                   {o.date.toLocaleDateString([], { month: 'short' }).toUpperCase()}
                 </Text>
               </View>
-              <Text style={styles.itemEmoji}>{o.emoji}</Text>
+              <FestivalIcon id={o.id} emoji={o.emoji} size={38} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.itemName} numberOfLines={1}>
                   {o.name}
