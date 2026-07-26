@@ -23,7 +23,10 @@ function litPath(cx: number, cy: number, r: number, illum: number, waxing: boole
   const gibbous = illum > 0.5;
   const rx = Math.max(0.0001, Math.abs(1 - 2 * illum)) * r;
   const limbSweep = waxing ? 1 : 0;
-  const termSweep = waxing !== gibbous ? 1 : 0;
+  // The terminator bulges toward the lit limb for a crescent and toward the dark
+  // side for a gibbous — so its sweep matches (waxing === gibbous), not `!==`
+  // (which inverted lit/dark and put the gold on the wrong side).
+  const termSweep = waxing === gibbous ? 1 : 0;
   const top = `${cx},${cy - r}`;
   const bottom = `${cx},${cy + r}`;
   return [
