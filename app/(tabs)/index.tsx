@@ -7,6 +7,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { captureRef } from 'react-native-view-shot';
 import { MoonPhase } from '../../components/MoonPhase';
 import { Screen, ScreenHeader } from '../../components/Screen';
+import { FestivalIcon } from '../../components/FestivalIcon';
 import { ShareableCard } from '../../components/ShareableCard';
 import { GlassCard, Pill, SectionLabel } from '../../components/ui';
 import { colors, radius, spacing, type } from '../../constants/theme';
@@ -122,7 +123,7 @@ export default function TodayScreen() {
             end={{ x: 1, y: 1 }}
             style={styles.festBanner}
           >
-            <Text style={styles.festEmoji}>{todaysFestivals[0].emoji}</Text>
+            <FestivalIcon id={todaysFestivals[0].id} emoji={todaysFestivals[0].emoji} size={46} />
             <View style={{ flex: 1 }}>
               <Text style={styles.festName}>{todaysFestivals[0].name}</Text>
               <Text style={styles.festSub} numberOfLines={1}>
