@@ -1,9 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import * as Sharing from 'expo-sharing';
+import React, { useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { captureRef } from 'react-native-view-shot';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AnimatedFestivalIcon } from '../../components/FestivalIcon';
+import { FestivalShareCard } from '../../components/FestivalShareCard';
 import { CosmicBackground } from '../../components/CosmicBackground';
 import { colors, radius, spacing, type } from '../../constants/theme';
 import { useSettings } from '../../context/SettingsContext';
@@ -23,6 +27,24 @@ export default function FestivalDetail() {
   const meta = useMemo(() => getFestivalMeta(id), [id]);
   const guide = FESTIVAL_GUIDE[id] ?? {};
   const next = useMemo(() => (meta ? nextOccurrence(id, location.lat, location.lng) : undefined), [id, meta, location.lat, location.lng]);
+
+  const shotRef = useRef<View>(null);
+  const [sharing, setSharing] = useState(false);
+  const onShare = async () => {
+    if (sharing) return;
+    setSharing(true);
+    try {
+      await captureRef(shotRef, { format: 'png', quality: 1 }); // lay out
+      const uri = await captureRef(shotRef, { format: 'png', quality: 1 });
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: meta?.name });
+      }
+    } catch {
+      // cancelled / capture failed
+    } finally {
+      setSharing(false);
+    }
+  };
 
   if (!meta) {
     return (
@@ -44,7 +66,9 @@ export default function FestivalDetail() {
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
         <Text style={styles.topTitle} numberOfLines={1}>{meta.name}</Text>
-        <View style={{ width: 38 }} />
+        <Pressable onPress={onShare} hitSlop={10} style={styles.backBtn} disabled={sharing}>
+          {sharing ? <ActivityIndicator size="small" color={colors.accent} /> : <Ionicons name="share-social" size={18} color={colors.accent} />}
+        </Pressable>
       </View>
 
       <ScrollView
@@ -58,7 +82,7 @@ export default function FestivalDetail() {
           end={{ x: 1, y: 1 }}
           style={styles.hero}
         >
-          <Text style={styles.heroEmoji}>{meta.emoji}</Text>
+          <AnimatedFestivalIcon id={id} emoji={meta.emoji} size={104} />
           <Text style={styles.heroName}>{meta.name}</Text>
           {meta.deity ? <Text style={styles.heroDeity}>{meta.deity}</Text> : null}
           {next && (
@@ -118,6 +142,11 @@ export default function FestivalDetail() {
           Observances and dates vary by region and tradition. Please follow your family’s custom and local panchang.
         </Text>
       </ScrollView>
+
+      {/* Off-screen card rendered only for image capture */}
+      <View style={styles.offscreen} pointerEvents="none" collapsable={false}>
+        <FestivalShareCard ref={shotRef} festival={meta} date={next ?? new Date()} />
+      </View>
     </CosmicBackground>
   );
 }
@@ -142,6 +171,7 @@ const styles = StyleSheet.create({
 
   hero: { borderRadius: radius.xl, padding: spacing.xl, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,92,138,0.3)' },
   heroEmoji: { fontSize: 56 },
+  offscreen: { position: 'absolute', left: -9999, top: 0 },
   heroName: { ...type.h1, fontSize: 26, color: colors.text, marginTop: spacing.sm, textAlign: 'center' },
   heroDeity: { ...type.label, color: colors.accent, marginTop: 4 },
   nextPill: {

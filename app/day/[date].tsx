@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CosmicBackground } from '../../components/CosmicBackground';
+import { FestivalIcon } from '../../components/FestivalIcon';
 import { MoonPhase } from '../../components/MoonPhase';
 import { DetailRow, Divider, GlassCard, Pill, SectionLabel } from '../../components/ui';
 import { colors, spacing, type } from '../../constants/theme';
@@ -72,7 +73,7 @@ export default function DayDetail() {
             <View style={{ gap: spacing.sm }}>
               {festivals.map((f, i) => (
                 <GlassCard key={i} style={styles.festItem}>
-                  <Text style={styles.festEmoji}>{f.emoji}</Text>
+                  <FestivalIcon id={f.id} emoji={f.emoji} size={34} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.festName}>{f.name}</Text>
                     <Text style={styles.festDesc}>{f.description}</Text>

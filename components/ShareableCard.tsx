@@ -11,6 +11,7 @@ import { colors, type } from '../constants/theme';
 import type { FestivalOccurrence } from '../lib/festivals';
 import { formatTime, longDate } from '../lib/format';
 import type { Panchang } from '../lib/panchang';
+import { FestivalIcon } from './FestivalIcon';
 import { MoonPhase } from './MoonPhase';
 
 export const SHARE_CARD_WIDTH = 380;
@@ -62,7 +63,7 @@ export const ShareableCard = forwardRef<View, Props>(({ p, city, festival }, ref
 
       {festival && (
         <View style={styles.festival}>
-          <Text style={styles.festEmoji}>{festival.emoji}</Text>
+          <FestivalIcon id={festival.id} emoji={festival.emoji} size={26} />
           <Text style={styles.festName}>{festival.name}</Text>
         </View>
       )}
