@@ -101,21 +101,25 @@ export const ART: Record<string, string> = {
     <path d="M100 118 L140 138 L140 118 L100 138 Z" fill="url(#saffron)"/>
     <rect x="116" y="122" width="8" height="12" fill="url(#gold)"/>`,
   durga: `
-    <circle cx="120" cy="118" r="84" fill="url(#glow)"/>
-    <path d="M78 76 L92 34 L106 60 L120 26 L134 60 L148 34 L162 76 Z" fill="url(#gold)"/>
-    <circle cx="120" cy="40" r="6" fill="url(#red)"/>
-    <path d="M120 68 C150 68 160 96 158 122 C156 152 140 176 120 176 C100 176 84 152 82 122 C80 96 90 68 120 68 Z" fill="url(#cream)"/>
-    <path d="M82 108 C70 130 74 160 88 172 L92 120 Z" fill="#241033"/>
-    <path d="M158 108 C170 130 166 160 152 172 L148 120 Z" fill="#241033"/>
-    <path d="M120 90 L113 104 L127 104 Z" fill="url(#red)"/>
-    <path d="M86 122 Q102 110 118 122 Q102 130 86 122 Z" fill="#FFFDF5"/>
-    <path d="M154 122 Q138 110 122 122 Q138 130 154 122 Z" fill="#FFFDF5"/>
-    <circle cx="102" cy="121" r="5.5" fill="#2A1033"/>
-    <circle cx="138" cy="121" r="5.5" fill="#2A1033"/>
-    <path d="M84 121 Q101 107 120 120" fill="none" stroke="#2A1033" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M156 121 Q139 107 120 120" fill="none" stroke="#2A1033" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M80 120 l-8 -3 M160 120 l8 -3" stroke="#2A1033" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="M110 150 q10 7 20 0" fill="none" stroke="url(#red)" stroke-width="4" stroke-linecap="round"/>`,
+    <circle cx="120" cy="120" r="86" fill="url(#glow)"/>
+    <path d="M70 122 C66 84 90 58 120 58 C150 58 174 84 170 122 C176 150 168 178 150 188 L90 188 C72 178 64 150 70 122 Z" fill="#2A1240"/>
+    <path d="M76 80 C92 42 148 42 164 80 C148 68 92 68 76 80 Z" fill="url(#gold)"/>
+    <path d="M84 62 L96 30 L108 54 L120 24 L132 54 L144 30 L156 62 Z" fill="url(#gold)"/>
+    <circle cx="120" cy="34" r="6" fill="url(#red)"/>
+    <circle cx="98" cy="50" r="3.4" fill="url(#red)"/><circle cx="142" cy="50" r="3.4" fill="url(#red)"/>
+    <path d="M120 78 C146 78 156 102 154 126 C152 152 138 174 120 174 C102 174 88 152 86 126 C84 102 94 78 120 78 Z" fill="url(#cream)"/>
+    <ellipse cx="120" cy="100" rx="4" ry="7" fill="url(#red)"/>
+    <path d="M97 114 Q107 108 117 113" stroke="#6A4A2A" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M123 113 Q133 108 143 114" stroke="#6A4A2A" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M98 126 Q109 117 121 125 Q109 132 98 126 Z" fill="#FFFDF5"/>
+    <path d="M142 126 Q131 117 119 125 Q131 132 142 126 Z" fill="#FFFDF5"/>
+    <circle cx="109" cy="125" r="5" fill="#3A1E33"/><circle cx="131" cy="125" r="5" fill="#3A1E33"/>
+    <path d="M96 125 Q109 115 122 124" stroke="#2A1033" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+    <path d="M144 125 Q131 115 118 124" stroke="#2A1033" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+    <path d="M120 130 L117 143 Q120 146 123 143" stroke="#C9A86A" stroke-width="2" fill="none"/>
+    <circle cx="131" cy="146" r="5" fill="none" stroke="url(#gold)" stroke-width="2.4"/>
+    <path d="M110 157 Q120 163 130 157 Q120 153 110 157 Z" fill="url(#red)"/>
+    <circle cx="86" cy="142" r="5" fill="url(#gold)"/><circle cx="154" cy="142" r="5" fill="url(#gold)"/>`,
   bow: `
     <circle cx="120" cy="112" r="80" fill="url(#glow)"/>
     <path d="M150 32 C96 78 96 148 150 194" fill="none" stroke="url(#gold)" stroke-width="10" stroke-linecap="round"/>
@@ -251,43 +255,102 @@ export const ART: Record<string, string> = {
     <path d="M40 150 H200" stroke="url(#gold)" stroke-width="5"/>
     <rect x="114" y="150" width="12" height="40" rx="6" fill="url(#gold)"/>
     <path d="M98 196 C104 184 136 184 142 196 C138 204 102 204 98 196 Z" fill="url(#gold)"/>`,
+  shankha: `
+    <circle cx="120" cy="120" r="80" fill="url(#glow)"/>
+    <g transform="rotate(-6 120 120)">
+      <path d="M86 60 C86 104 98 140 114 168 C118 176 122 176 126 168 C142 140 154 104 154 60 Z" fill="url(#cream)"/>
+      <path d="M112 166 L120 192 L128 166 Z" fill="url(#cream)"/>
+      <ellipse cx="120" cy="60" rx="34" ry="12" fill="#E3D2A6"/>
+      <ellipse cx="120" cy="60" rx="34" ry="12" fill="none" stroke="url(#cream)" stroke-width="7"/>
+      <ellipse cx="120" cy="60" rx="20" ry="6" fill="#1B0F3C" opacity="0.35"/>
+      <path d="M94 88 C120 100 146 88 150 86" fill="none" stroke="#C9B78A" stroke-width="2.4" opacity="0.55"/>
+      <path d="M97 116 C120 128 143 116 147 114" fill="none" stroke="#C9B78A" stroke-width="2.4" opacity="0.5"/>
+      <path d="M103 144 C120 154 137 144 141 142" fill="none" stroke="#C9B78A" stroke-width="2.4" opacity="0.45"/>
+    </g>`,
+  linga: `
+    <circle cx="120" cy="116" r="82" fill="url(#glow)"/>
+    <path d="M150 44 A26 26 0 1 0 150 92 A20 20 0 1 1 150 44 Z" fill="url(#gold)" opacity="0.65"/>
+    <ellipse cx="120" cy="176" rx="72" ry="20" fill="url(#gold)"/>
+    <path d="M120 158 C160 158 176 168 176 176 L120 176 Z" fill="url(#saffron)" opacity="0.5"/>
+    <path d="M176 176 L206 182" stroke="url(#gold)" stroke-width="8" stroke-linecap="round"/>
+    <path d="M92 172 C92 118 96 92 120 78 C144 92 148 118 148 172 Z" fill="url(#cream)"/>
+    <ellipse cx="120" cy="80" rx="28" ry="14" fill="url(#cream)"/>
+    <path d="M100 120 H140 M100 132 H140 M100 144 H140" stroke="url(#saffron)" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="120" cy="110" rx="4" ry="6" fill="url(#red)"/>
+    <path d="M120 74 C112 60 114 48 120 40 C126 48 128 60 120 74 Z" fill="url(#green)"/>`,
+  damaru: `
+    <circle cx="120" cy="116" r="80" fill="url(#glow)"/>
+    <path d="M120 116 C150 108 168 128 150 150" fill="none" stroke="url(#gold)" stroke-width="3"/>
+    <path d="M120 116 C90 108 72 128 90 150" fill="none" stroke="url(#gold)" stroke-width="3"/>
+    <circle cx="150" cy="150" r="7" fill="url(#red)"/>
+    <circle cx="90" cy="150" r="7" fill="url(#red)"/>
+    <path d="M120 116 L74 62 C96 50 144 50 166 62 Z" fill="url(#saffron)"/>
+    <path d="M120 116 L74 170 C96 182 144 182 166 170 Z" fill="url(#saffron)"/>
+    <ellipse cx="120" cy="62" rx="46" ry="12" fill="url(#cream)"/>
+    <ellipse cx="120" cy="170" rx="46" ry="12" fill="url(#cream)"/>
+    <rect x="108" y="108" width="24" height="16" rx="4" fill="url(#gold)"/>
+    <path d="M120 74 V158" stroke="#D9952A" stroke-width="2" opacity="0.5"/>`,
+  jhula: `
+    <circle cx="120" cy="116" r="84" fill="url(#glow)"/>
+    <rect x="44" y="44" width="152" height="12" rx="6" fill="url(#gold)"/>
+    <circle cx="52" cy="50" r="9" fill="url(#saffron)"/><circle cx="188" cy="50" r="9" fill="url(#saffron)"/>
+    <path d="M78 54 L84 150" stroke="url(#gold)" stroke-width="5"/>
+    <path d="M162 54 L156 150" stroke="url(#gold)" stroke-width="5"/>
+    <g fill="url(#green)"><path d="M70 56 q8 14 16 0 Z"/><path d="M110 56 q8 14 16 0 Z"/><path d="M150 56 q8 14 16 0 Z"/></g>
+    <circle cx="96" cy="60" r="5" fill="url(#red)"/><circle cx="136" cy="60" r="5" fill="url(#red)"/>
+    <rect x="64" y="150" width="112" height="16" rx="6" fill="url(#saffron)"/>
+    <rect x="64" y="150" width="112" height="16" rx="6" fill="none" stroke="url(#gold)" stroke-width="2"/>
+    <g fill="url(#gold)"><circle cx="84" cy="178" r="6"/><circle cx="120" cy="184" r="6"/><circle cx="156" cy="178" r="6"/></g>
+    <path d="M84 166 V172 M120 166 V178 M156 166 V172" stroke="url(#gold)" stroke-width="2"/>`,
 };
 
 /** Which motif to draw for each festival id. Unmapped ids fall back to emoji. */
 export const FESTIVAL_ART: Record<string, string> = {
+  // Light festivals
   diwali: 'diya',
-  dhanteras: 'diya',
   'kartik-purnima': 'diya',
+  dhanteras: 'kalash', // day of buying gold — a wealth pot
+  // Ganesha
   'ganesh-chaturthi': 'ganesha',
   sankashti: 'ganesha',
+  // Vishnu
   'rath-yatra': 'chariot',
   janmashtami: 'krishna',
   govardhan: 'mountain',
+  ekadashi: 'shankha', // Vishnu's conch
+  // Shiva — each vrat gets its own motif
   'maha-shivaratri': 'trishul',
-  pradosh: 'trishul',
-  'masik-shivaratri': 'trishul',
-  'hartalika-teej': 'trishul',
+  pradosh: 'linga',
+  'masik-shivaratri': 'damaru',
+  // Devi
   navaratri: 'durga',
   'durga-ashtami': 'durga',
+  // Teej vrats (Parvati) — the festive swing
+  'hariyali-teej': 'jhula',
+  'hartalika-teej': 'jhula',
+  // Rama
   ramnavami: 'bow',
   dussehra: 'bow',
   'hanuman-jayanti': 'gada',
+  // Surya (only true sun festivals)
   chhath: 'surya',
   'makar-sankranti': 'surya',
-  'ganga-dussehra': 'surya',
+  // Holy water / wealth
+  'ganga-dussehra': 'kalash',
+  'akshaya-tritiya': 'kalash',
+  // Knowledge & scripture
   'vasant-panchami': 'veena',
-  ekadashi: 'om',
-  ugadi: 'om',
   'guru-purnima': 'book',
   'gita-jayanti': 'book',
+  ugadi: 'om',
+  // Moon nights
   'sharad-purnima': 'moon',
   'karva-chauth': 'moon',
+  // Others
   'nag-panchami': 'snake',
   'raksha-bandhan': 'rakhi',
   holika: 'bonfire',
-  'akshaya-tritiya': 'kalash',
   'tulsi-vivah': 'lotus',
-  'hariyali-teej': 'lotus',
   mahalaya: 'lotus',
   'buddha-purnima': 'wheel',
 };
