@@ -299,6 +299,18 @@ export const ART: Record<string, string> = {
     <rect x="64" y="150" width="112" height="16" rx="6" fill="none" stroke="url(#gold)" stroke-width="2"/>
     <g fill="url(#gold)"><circle cx="84" cy="178" r="6"/><circle cx="120" cy="184" r="6"/><circle cx="156" cy="178" r="6"/></g>
     <path d="M84 166 V172 M120 166 V178 M156 166 V172" stroke="url(#gold)" stroke-width="2"/>`,
+  kite: `
+    <circle cx="112" cy="96" r="86" fill="url(#glow)"/>
+    <path d="M112 30 L70 100 L112 100 Z" fill="url(#saffron)"/>
+    <path d="M112 30 L154 100 L112 100 Z" fill="url(#gold)"/>
+    <path d="M112 100 L70 100 L112 186 Z" fill="url(#gold)"/>
+    <path d="M112 100 L154 100 L112 186 Z" fill="url(#saffron)"/>
+    <path d="M112 30 L70 100 L112 186 L154 100 Z" fill="none" stroke="url(#gold)" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M112 30 V186 M70 100 H154" stroke="#FFF6D8" stroke-width="2.4" opacity="0.75"/>
+    <circle cx="112" cy="100" r="5" fill="#2A1560"/>
+    <path d="M112 186 C104 198 120 206 110 218 C102 228 118 232 112 240" fill="none" stroke="#C9B78A" stroke-width="2.4"/>
+    <path d="M110 206 l-9 -5 v10 Z M110 206 l9 -5 v10 Z" fill="url(#teal)"/>
+    <path d="M112 226 l-9 -5 v10 Z M112 226 l9 -5 v10 Z" fill="url(#saffron)"/>`,
 };
 
 /** Which motif to draw for each festival id. Unmapped ids fall back to emoji. */
@@ -331,7 +343,7 @@ export const FESTIVAL_ART: Record<string, string> = {
   'hanuman-jayanti': 'gada',
   // Surya (only true sun festivals)
   chhath: 'surya',
-  'makar-sankranti': 'surya',
+  'makar-sankranti': 'kite',
   // Holy water / wealth
   'ganga-dussehra': 'kalash',
   'akshaya-tritiya': 'kalash',
@@ -371,7 +383,7 @@ export const FESTIVAL_PACK: Record<string, string> = {
   'gita-jayanti': 'lord-krishna',
   ekadashi: 'sankh',
   'maha-shivaratri': 'lord-shiva',
-  navaratri: 'goddess-durga',
+  navaratri: 'goddess-kali',
   'durga-ashtami': 'goddess-durga',
   dussehra: 'lord-ram',
   ramnavami: 'lord-ram',
