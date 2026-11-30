@@ -1,0 +1,4 @@
+# Kotlin creates transient compiler-session markers during native builds.
+# They do not change the native runtime and disappear when Gradle exits.
+# Keep native source, dependencies, and configuration fingerprinted.
+**/.kotlin/**

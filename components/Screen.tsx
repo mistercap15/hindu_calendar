@@ -1,13 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSettings } from '../context/SettingsContext';
 import { colors, spacing, type } from '../constants/theme';
 import { CosmicBackground } from './CosmicBackground';
-
-const TAB_BAR_SPACE = 108;
+import { useTabBarClearance } from './FloatingTabBar';
 
 /** Standard scrollable screen wrapped in the cosmic background. */
 export function Screen({
@@ -19,6 +19,7 @@ export function Screen({
 }) {
   const insets = useSafeAreaInsets();
   const top = insets.top + spacing.sm;
+  const clearance = useTabBarClearance();
 
   if (!scroll) {
     return (
@@ -32,8 +33,9 @@ export function Screen({
     <CosmicBackground>
       <ScrollView
         style={styles.flex}
-        contentContainerStyle={{ paddingTop: top, paddingBottom: TAB_BAR_SPACE, paddingHorizontal: spacing.lg }}
+        contentContainerStyle={{ paddingTop: top, paddingBottom: clearance, paddingHorizontal: spacing.lg }}
         showsVerticalScrollIndicator={false}
+        directionalLockEnabled
       >
         {children}
       </ScrollView>

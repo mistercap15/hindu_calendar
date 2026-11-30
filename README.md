@@ -1,3 +1,11 @@
+# Hindu Calendar
+
+OTA setup and release commands: [docs/ota-updates.md](docs/ota-updates.md).
+
+Calendar changes, verification, sources and remaining regional coverage gaps: [docs/calendar-audit.md](docs/calendar-audit.md).
+
+Run `npm run typecheck`, `npm run lint`, and `npm test` before publishing updates.
+
 # 🕉️ Panchang — Hindu Calendar
 
 A modern, astronomically-accurate **Hindu calendar & Panchang** app built with Expo / React Native. Tithi, nakshatra, festivals, muhurats, grahas, an interactive 3D solar system, and kundli — wrapped in a cosmic, gold-accented UI.

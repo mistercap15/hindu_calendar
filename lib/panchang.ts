@@ -85,7 +85,7 @@ function phaseName(illum: number, waxing: boolean): string {
 
 export function getPanchang(date: Date, lat: number, lng: number): Panchang {
   const calc = engine.calculate(date);
-  const sun = engine.sunTimer(date, lat, lng);
+  const sun = engine.sunTimer(noonOf(date), lat, lng);
 
   // Tithi.ino runs 0..29 across the whole lunar month (Shukla 0..14, Krishna 15..29).
   const tithiIno: number = calc.Tithi?.ino ?? 0;
@@ -240,14 +240,20 @@ export function getObservanceMoments(date: Date, lat: number, lng: number): Reco
   const sunset = new Date(t.sunSet);
   const dayLen = sunset.getTime() - sunrise.getTime();
   const madhyahna = new Date(t.solarNoon);
-  const nightHalf = (86400000 - dayLen) / 2;
+  const nextSunrise = sunriseOf(addDays(date, 1), lat, lng);
+  const nightHalf = (nextSunrise.getTime() - sunset.getTime()) / 2;
+  // A waning Moon may rise after civil midnight. Search the complete Hindu
+  // day instead of assuming moonrise is always 3.5 hours after sunset.
+  const moonrise = [date, addDays(date, 1)]
+    .map(day => SunCalc.getMoonTimes(day, lat, lng).rise)
+    .find(rise => rise && rise >= sunrise && rise < nextSunrise);
   return {
     sunrise,
     madhyahna,
     aparahna: new Date(sunrise.getTime() + 0.7 * dayLen), // middle of the 4th/5 day-part
     pradosh: new Date(sunset.getTime() + 48 * 60000),
     nishita: new Date(sunset.getTime() + nightHalf),
-    moonrise: new Date(sunset.getTime() + 3.5 * 3600000),
+    moonrise: moonrise ?? new Date(NaN),
   };
 }
 

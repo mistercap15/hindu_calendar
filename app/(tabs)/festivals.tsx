@@ -1,17 +1,21 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { FestivalIcon } from '../../components/FestivalIcon';
+import { useTabBarClearance } from '../../components/FloatingTabBar';
 import { Screen, ScreenHeader } from '../../components/Screen';
 import { GlassCard, Pill } from '../../components/ui';
 import { colors, radius, spacing, type } from '../../constants/theme';
 import { useSettings } from '../../context/SettingsContext';
-import { FestivalCategory, getFestivals } from '../../lib/festivals';
-import { addDays, dayMonth, relativeDay } from '../../lib/format';
+import { useNow } from '../../hooks/useNow';
+import { useFestivals } from '../../hooks/useFestivals';
+import { FestivalCategory } from '../../lib/festivals';
+import { addDays, dayMonth, relativeDay, startOfDay } from '../../lib/format';
 import { useI18n } from '../../lib/i18n';
 
 type Filter = 'all' | 'major' | 'vrat' | 'jayanti';
+const EMPTY: import('../../lib/festivals').FestivalOccurrence[] = [];
 const FILTERS: Filter[] = ['all', 'major', 'vrat', 'jayanti'];
 
 const catTone: Record<FestivalCategory, 'good' | 'bad' | 'neutral' | 'gold'> = {
@@ -26,28 +30,43 @@ export default function FestivalsScreen() {
   const router = useRouter();
   const { location } = useSettings();
   const { t } = useI18n();
+  const now = useNow();
+  const dayStart = startOfDay(now).getTime();
   const [filter, setFilter] = useState<Filter>('all');
+  const clearance = useTabBarClearance();
 
-  const occurrences = useMemo(() => {
-    const start = new Date();
-    return getFestivals(start, addDays(start, 200), location.lat, location.lng);
-  }, [location.lat, location.lng]);
+  const dates = useMemo(() => {
+    const start = new Date(dayStart);
+    return { start, end: addDays(start, 400) };
+  }, [dayStart]);
+  const loaded = useFestivals(dates.start, dates.end, location.lat, location.lng);
+  const occurrences = loaded ?? EMPTY;
 
   const filtered = useMemo(() => {
     if (filter === 'all') return occurrences;
-    if (filter === 'major') return occurrences.filter((o) => o.category === 'major' || o.category === 'solar');
+    if (filter === 'major') return occurrences.filter((o) => o.category === 'major' || o.category === 'solar' || o.category === 'regional');
     return occurrences.filter((o) => o.category === filter);
   }, [occurrences, filter]);
 
   const featured = occurrences.find((o) => o.category === 'major' || o.category === 'jayanti');
 
   return (
-    <Screen>
+    <Screen scroll={false}>
+      <FlatList
+        data={filtered}
+        keyExtractor={o => `${o.id}-${o.date.getTime()}`}
+        contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: clearance }}
+        initialNumToRender={8}
+        maxToRenderPerBatch={6}
+        windowSize={5}
+        ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
+        ListHeaderComponent={<>
+
       <ScreenHeader title={t('festivals.title')} subtitle={t('festivals.subtitle')} />
 
       {/* Featured */}
       {featured && (
-        <Pressable onPress={() => router.push(`/festival/${featured.id}`)}>
+        <Pressable onPress={() => router.push({ pathname: '/festival/[id]', params: { id: featured.id, date: String(featured.date.getTime()) } })}>
           <LinearGradient
             colors={['rgba(255,92,138,0.28)', 'rgba(157,78,221,0.18)', 'rgba(255,122,26,0.12)']}
             start={{ x: 0, y: 0 }}
@@ -85,10 +104,11 @@ export default function FestivalsScreen() {
         })}
       </View>
 
-      {/* List */}
-      <View style={{ gap: spacing.md, marginTop: spacing.md }}>
-        {filtered.map((o, i) => (
-          <Pressable key={`${o.id}-${i}`} onPress={() => router.push(`/festival/${o.id}`)}>
+      <View style={{ height: spacing.md }} />
+      </>}
+      ListEmptyComponent={loaded ? <Text style={styles.empty}>{t('festivals.empty')}</Text> : <ActivityIndicator style={{ marginTop: spacing.xl }} color={colors.accent} accessibilityLabel="Loading festivals" />}
+      renderItem={({ item: o }) => (
+          <Pressable onPress={() => router.push({ pathname: '/festival/[id]', params: { id: o.id, date: String(o.date.getTime()) } })}>
             <GlassCard style={styles.item}>
               <View style={styles.dateBadge}>
                 <Text style={styles.dateBadgeDay}>{o.date.getDate()}</Text>
@@ -109,9 +129,8 @@ export default function FestivalsScreen() {
               <Pill label={o.category} tone={catTone[o.category]} />
             </GlassCard>
           </Pressable>
-        ))}
-        {filtered.length === 0 && <Text style={styles.empty}>{t('festivals.empty')}</Text>}
-      </View>
+        )}
+      />
     </Screen>
   );
 }

@@ -1,9 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Directions, Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, {
+  Easing,
+  runOnJS,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { MoonPhase } from '../../components/MoonPhase';
 import { Screen, ScreenHeader } from '../../components/Screen';
 import { GlassCard } from '../../components/ui';
@@ -12,6 +21,7 @@ import { useSettings } from '../../context/SettingsContext';
 import { getFestivals } from '../../lib/festivals';
 import { addDays, dayMonth, isSameDay, monthYear } from '../../lib/format';
 import { useI18n } from '../../lib/i18n';
+import { monthPageTarget } from '../../lib/month-pager';
 import { getLunarMonthRange, getTithiAtSunrise } from '../../lib/panchang';
 import { dateKey } from './index';
 
@@ -84,104 +94,331 @@ function cachedCells(key: string, start: Date, end: Date, lat: number, lng: numb
   return cells;
 }
 
+function stepAnchor(anchor: Date, dir: 1 | -1, mode: Mode, lat: number, lng: number): Date {
+  if (mode === 'mixed') return new Date(anchor.getFullYear(), anchor.getMonth() + dir, 1);
+  const { nmStart, nmEnd } = getLunarMonthRange(anchor, lat, lng);
+  return dir > 0 ? new Date(nmEnd.getTime() + 86400000) : new Date(nmStart.getTime() - 86400000);
+}
+
+function toRows(leading: number, cells: Cell[]): (Cell | null)[][] {
+  const slots: (Cell | null)[] = [...Array(leading).fill(null), ...cells];
+  while (slots.length % 7 !== 0) slots.push(null);
+  const out: (Cell | null)[][] = [];
+  for (let i = 0; i < slots.length; i += 7) out.push(slots.slice(i, i + 7));
+  return out;
+}
+
+type PageModel = {
+  page: number;
+  title: string;
+  subtitle: string;
+  cells: Cell[];
+  rows: (Cell | null)[][];
+};
+
+function buildPage(anchor: Date, mode: Mode, lat: number, lng: number, page: number): PageModel {
+  if (mode === 'mixed') {
+    const year = anchor.getFullYear();
+    const month = anchor.getMonth();
+    const first = new Date(year, month, 1);
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const last = new Date(year, month, daysInMonth);
+    const cells = cachedCells(`m|${lat},${lng}|${year}-${month}`, first, last, lat, lng);
+    const lm = getLunarMonthRange(first, lat, lng);
+    const lm2 = getLunarMonthRange(last, lat, lng);
+    const masaLabel = lm.masa === lm2.masa ? lm.masa : `${lm.masa} – ${lm2.masa}`;
+    return {
+      page,
+      title: monthYear(anchor),
+      subtitle: masaLabel + ' Maas',
+      cells,
+      rows: toRows(first.getDay(), cells),
+    };
+  }
+
+  const { masa, start, end } = getLunarMonthRange(anchor, lat, lng);
+  const cells = cachedCells(`h|${lat},${lng}|${start.getTime()}`, start, end, lat, lng);
+  return {
+    page,
+    title: `${masa} Maas`,
+    subtitle: `${dayMonth(start)} – ${dayMonth(end)} ${end.getFullYear()}`,
+    cells,
+    rows: toRows(start.getDay(), cells),
+  };
+}
+
+const PAGE_SPRING = { damping: 24, stiffness: 260, mass: 0.7, overshootClamping: true };
+
+function MonthPage({
+  page,
+  width,
+  position,
+  active,
+  children,
+}: {
+  page: number;
+  width: number;
+  position: SharedValue<number>;
+  active: boolean;
+  children: React.ReactNode;
+}) {
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateX: (page - position.value) * width }],
+  }));
+  return (
+    <Animated.View style={[active ? styles.pageActive : styles.pageSide, { width }, style]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+function MonthBody({
+  page,
+  mode,
+  today,
+  onOpenDay,
+  onToday,
+}: {
+  page: PageModel;
+  mode: Mode;
+  today: Date;
+  onOpenDay: (date: Date) => void;
+  onToday: () => void;
+}) {
+  return (
+    <View>
+      <View style={styles.navRow}>
+        <View style={styles.navSpacer} />
+        <Pressable onPress={onToday} style={styles.titleHit}>
+          <Text style={styles.monthTitle} numberOfLines={1}>
+            {page.title}
+          </Text>
+          <Text style={styles.monthSub} numberOfLines={1}>
+            {page.subtitle}
+          </Text>
+        </Pressable>
+        <View style={styles.navSpacer} />
+      </View>
+      <View style={styles.weekRow}>
+        {WEEK.map((w, i) => (
+          <Text key={i} style={[styles.weekday, (i === 0 || i === 6) && { color: colors.accentPink }]}>
+            {w}
+          </Text>
+        ))}
+      </View>
+      {page.rows.map((row, ri) => (
+        <View key={ri} style={styles.weekRowCells}>
+          {row.map((c, ci) => {
+            if (!c) return <View key={ci} style={styles.cell} />;
+            const isToday = isSameDay(c.date, today);
+            const special = c.isPurnima || c.isAmavasya;
+            return (
+              <Pressable key={ci} style={styles.cell} onPress={() => onOpenDay(c.date)}>
+                {/* dayBox hugs the content and carries its own padding, so the
+                    today highlight never touches the moon or the dots. */}
+                <View style={[styles.dayBox, isToday && styles.dayBoxToday]}>
+                  {mode === 'hindu' ? (
+                    <>
+                      <MoonPhase size={18} illumination={c.illum} waxing={c.isShukla} glow={false} />
+                      <Text style={[styles.tithiLabel, { color: c.isShukla ? colors.text : colors.textDim }]}>
+                        {c.isShukla ? 'S' : 'K'}
+                        {c.tithiNum}
+                        {c.vriddhi && <Text style={styles.vriddhiMark}>+</Text>}
+                      </Text>
+                      <Text style={styles.gregSmall}>{c.date.getDate()}</Text>
+                    </>
+                  ) : (
+                    <>
+                      <Text style={[styles.dayNum, isToday && styles.dayNumToday]}>{c.date.getDate()}</Text>
+                      {special ? (
+                        <MoonPhase size={15} illumination={c.illum} waxing={c.isShukla} glow={false} />
+                      ) : (
+                        <Text style={styles.tithiTiny}>
+                          {c.isShukla ? 'S' : 'K'}
+                          {c.tithiNum}
+                          {c.vriddhi && <Text style={styles.vriddhiMark}>+</Text>}
+                        </Text>
+                      )}
+                    </>
+                  )}
+                  <View style={styles.dotRow}>
+                    {c.hasFestival && <View style={[styles.dot, { backgroundColor: colors.accentPink }]} />}
+                    {c.isEkadashi && <View style={[styles.dot, { backgroundColor: colors.accent }]} />}
+                  </View>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export default function CalendarScreen() {
+  // Page anchors live in a ref, so the compiler must not reuse an old page list.
+  'use no memo';
   const router = useRouter();
   const { location } = useSettings();
   const { t } = useI18n();
   const today = useMemo(() => new Date(), []);
   const [mode, setMode] = useState<Mode>('hindu');
-  // A date contained within the currently displayed period.
-  const [anchor, setAnchor] = useState<Date>(() => new Date());
+  const [center, setCenter] = useState(0);
+  const [generation, setGeneration] = useState(0);
+  const [pageWidth, setPageWidth] = useState(0);
+  const [reduceMotion, setReduceMotion] = useState(false);
 
-  const view = useMemo(() => {
-    const { lat, lng } = location;
+  const position = useSharedValue(0);
+  const widthSV = useSharedValue(0);
+  const startPos = useSharedValue(0);
+  const reduce = useSharedValue(false);
+  const reveal = useSharedValue(1);
 
-    if (mode === 'mixed') {
-      const year = anchor.getFullYear();
-      const month = anchor.getMonth();
-      const first = new Date(year, month, 1);
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
-      const last = new Date(year, month, daysInMonth);
-      const cells = cachedCells(`m|${lat},${lng}|${year}-${month}`, first, last, lat, lng);
-
-      const lm = getLunarMonthRange(first, lat, lng);
-      const lm2 = getLunarMonthRange(last, lat, lng);
-      const masaLabel = lm.masa === lm2.masa ? lm.masa : `${lm.masa} – ${lm2.masa}`;
-      return { title: monthYear(anchor), subtitle: masaLabel + ' Maas', leading: first.getDay(), cells, prev: () => setAnchor(new Date(year, month - 1, 1)), next: () => setAnchor(new Date(year, month + 1, 1)) };
-    }
-
-    // Hindu (lunar month) mode
-    const { masa, start, end, nmStart, nmEnd } = getLunarMonthRange(anchor, lat, lng);
-    const cells = cachedCells(`h|${lat},${lng}|${start.getTime()}`, start, end, lat, lng);
-    const subtitle = `${dayMonth(start)} – ${dayMonth(end)} ${end.getFullYear()}`;
-    return {
-      title: `${masa} Maas`,
-      subtitle,
-      leading: start.getDay(),
-      cells,
-      // Anchor a day inside the adjacent lunation (relative to the new-moon
-      // instants) so navigation never lands back on the same month.
-      prev: () => setAnchor(new Date(nmStart.getTime() - 86400000)),
-      next: () => setAnchor(new Date(nmEnd.getTime() + 86400000)),
-    };
-  }, [mode, anchor, location]);
-
-  // Build aligned week rows (fixes the 7th-column wrap bug).
-  const rows = useMemo(() => {
-    const slots: (Cell | null)[] = [...Array(view.leading).fill(null), ...view.cells];
-    while (slots.length % 7 !== 0) slots.push(null);
-    const out: (Cell | null)[][] = [];
-    for (let i = 0; i < slots.length; i += 7) out.push(slots.slice(i, i + 7));
-    return out;
-  }, [view]);
-
-  // --- Month transition -----------------------------------------------------
-  // The new month slides in from the side you swiped toward and fades up.
-  const tx = useSharedValue(0);
-  const op = useSharedValue(1);
-  const dir = useRef(0); // +1 = went forward, -1 = went back
-  const mounted = useRef(false);
-  const gridStyle = useAnimatedStyle(() => ({ transform: [{ translateX: tx.value }], opacity: op.value }));
-
-  /** Change period, remembering the direction so the grid can animate in. */
-  const step = useCallback((fn: () => void, d: number) => {
-    dir.current = d;
-    fn();
-  }, []);
+  const cacheRef = useRef(new Map<number, Date>([[0, new Date()]]));
+  const modeRef = useRef(mode);
+  const locRef = useRef(location);
+  const resetKeyRef = useRef(`${mode}|${location.lat}|${location.lng}`);
+  const pendingJump = useRef(false);
+  modeRef.current = mode;
+  locRef.current = location;
 
   useEffect(() => {
-    if (!mounted.current) {
-      mounted.current = true; // don't animate the very first render
-      return;
-    }
-    tx.value = dir.current * 36; // start offset on the side we came from
-    op.value = 0.25;
-    tx.value = withTiming(0, { duration: 260, easing: Easing.out(Easing.cubic) });
-    op.value = withTiming(1, { duration: 260 });
-  }, [anchor, mode, tx, op]);
+    reduce.value = reduceMotion;
+  }, [reduce, reduceMotion]);
 
-  // Swipe left/right across the grid to step months. `runOnJS` because the
-  // handlers call setState; Simultaneous so neither direction blocks the other.
-  const swipe = useMemo(
-    () =>
-      Gesture.Simultaneous(
-        Gesture.Fling()
-          .direction(Directions.LEFT)
-          .runOnJS(true)
-          .onEnd(() => step(view.next, 1)),
-        Gesture.Fling()
-          .direction(Directions.RIGHT)
-          .runOnJS(true)
-          .onEnd(() => step(view.prev, -1)),
-      ),
-    [view, step],
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      if (alive) setReduceMotion(enabled);
+    });
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, []);
+
+  const dateForPage = useCallback((page: number) => {
+    const cache = cacheRef.current;
+    const hit = cache.get(page);
+    if (hit) return hit;
+    let nearest = 0;
+    let best = Number.POSITIVE_INFINITY;
+    for (const key of cache.keys()) {
+      const distance = Math.abs(key - page);
+      if (distance < best) {
+        best = distance;
+        nearest = key;
+      }
+    }
+    let cursor = cache.get(nearest) ?? new Date();
+    const dir: 1 | -1 = page > nearest ? 1 : -1;
+    const { lat, lng } = locRef.current;
+    const currentMode = modeRef.current;
+    for (let index = nearest; index !== page; index += dir) {
+      cursor = stepAnchor(cursor, dir, currentMode, lat, lng);
+      cache.set(index + dir, cursor);
+    }
+    return cursor;
+  }, []);
+
+  const resetKey = `${mode}|${location.lat}|${location.lng}`;
+  if (resetKeyRef.current !== resetKey) {
+    resetKeyRef.current = resetKey;
+    const anchor = cacheRef.current.get(center) ?? new Date();
+    cacheRef.current = new Map([[0, anchor]]);
+    position.value = 0;
+    if (center !== 0) setCenter(0);
+  }
+
+  const pages = [center - 1, center, center + 1].map((page) =>
+    buildPage(dateForPage(page), mode, location.lat, location.lng, page),
   );
+
+  useAnimatedReaction(
+    () => Math.round(position.value),
+    (next, prev) => {
+      if (prev == null || next === prev) return;
+      runOnJS(setCenter)(next);
+    },
+  );
+
+  useLayoutEffect(() => {
+    if (!pendingJump.current) return;
+    pendingJump.current = false;
+    position.value = 0;
+    reveal.value = withTiming(1, { duration: 220 });
+  }, [center, generation, position, reveal]);
+
+  const revealStyle = useAnimatedStyle(() => ({ opacity: reveal.value }));
+
+  const go = useCallback(
+    (dir: 1 | -1) => {
+      const target = Math.round(position.value) + dir;
+      if (reduceMotion) {
+        position.value = withTiming(target, { duration: 180, easing: Easing.out(Easing.cubic) });
+      } else {
+        position.value = withSpring(target, PAGE_SPRING);
+      }
+    },
+    [position, reduceMotion],
+  );
+
+  const jumpToday = useCallback(() => {
+    const showing = pages.find((page) => page.page === center);
+    if (showing?.cells.some((cell) => isSameDay(cell.date, today))) return;
+    cacheRef.current = new Map([[0, new Date(today.getTime())]]);
+    reveal.value = 0;
+    pendingJump.current = true;
+    setCenter(0);
+    setGeneration((value) => value + 1);
+  }, [center, pages, reveal, today]);
+
+  const openDay = useCallback(
+    (date: Date) => {
+      router.push(`/day/${dateKey(date)}`);
+    },
+    [router],
+  );
+
+  const onPagerLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const width = event.nativeEvent.layout.width;
+      if (width > 0 && width !== pageWidth) {
+        widthSV.value = width;
+        setPageWidth(width);
+      }
+    },
+    [pageWidth, widthSV],
+  );
+
+  const pan = Gesture.Pan()
+    .activeOffsetX([-10, 10])
+    .failOffsetY([-12, 12])
+    .onStart(() => {
+      startPos.value = position.value;
+    })
+    .onUpdate((event) => {
+      const width = widthSV.value;
+      if (width <= 0) return;
+      position.value = startPos.value - event.translationX / width;
+    })
+    .onEnd((event) => {
+      const target = monthPageTarget(startPos.value, position.value, event.velocityX);
+      if (reduce.value) {
+        position.value = withTiming(target, { duration: 180, easing: Easing.out(Easing.cubic) });
+      } else {
+        const width = widthSV.value || 1;
+        position.value = withSpring(target, { ...PAGE_SPRING, velocity: -event.velocityX / width });
+      }
+    });
+
+  const shown = pages.find((page) => page.page === center) ?? pages[1];
 
   return (
     <Screen>
       <ScreenHeader title={t('calendar.title')} subtitle={t('calendar.subtitle')} />
 
-      {/* Mode toggle */}
       <View style={styles.toggle}>
         {(['hindu', 'mixed'] as Mode[]).map((m) => {
           const active = mode === m;
@@ -204,84 +441,38 @@ export default function CalendarScreen() {
         })}
       </View>
 
-      {/* Swipe left/right anywhere on the grid to change month */}
-      <GestureDetector gesture={swipe}>
-        <View collapsable={false}>
-          <GlassCard style={{ paddingHorizontal: spacing.md }}>
-        {/* Period nav */}
-        <View style={styles.navRow}>
-          <Pressable onPress={() => step(view.prev, -1)} hitSlop={10} style={styles.navBtn}>
-            <Ionicons name="chevron-back" size={20} color={colors.accent} />
-          </Pressable>
-          <Pressable onPress={() => setAnchor(new Date())} style={{ alignItems: 'center' }}>
-            <Text style={styles.monthTitle}>{view.title}</Text>
-            <Text style={styles.monthSub}>{view.subtitle}</Text>
-          </Pressable>
-          <Pressable onPress={() => step(view.next, 1)} hitSlop={10} style={styles.navBtn}>
-            <Ionicons name="chevron-forward" size={20} color={colors.accent} />
-          </Pressable>
-        </View>
-
-        {/* Weekday header */}
-        <View style={styles.weekRow}>
-          {WEEK.map((w, i) => (
-            <Text key={i} style={[styles.weekday, (i === 0 || i === 6) && { color: colors.accentPink }]}>
-              {w}
-            </Text>
-          ))}
-        </View>
-
-        {/* Grid — a constant 6 rows of 7, animated in on month change */}
-        <Animated.View style={gridStyle}>
-        {rows.map((row, ri) => (
-          <View key={ri} style={styles.weekRowCells}>
-            {row.map((c, ci) => {
-              if (!c) return <View key={ci} style={styles.cell} />;
-              const isToday = isSameDay(c.date, today);
-              const special = c.isPurnima || c.isAmavasya;
-              return (
-                <Pressable key={ci} style={styles.cell} onPress={() => router.push(`/day/${dateKey(c.date)}`)}>
-                  {/* dayBox hugs the content and carries its own padding, so the
-                      today highlight never touches the moon or the dots. */}
-                  <View style={[styles.dayBox, isToday && styles.dayBoxToday]}>
-                    {mode === 'hindu' ? (
-                      <>
-                        <MoonPhase size={18} illumination={c.illum} waxing={c.isShukla} glow={false} />
-                        <Text style={[styles.tithiLabel, { color: c.isShukla ? colors.text : colors.textDim }]}>
-                          {c.isShukla ? 'S' : 'K'}
-                          {c.tithiNum}
-                          {c.vriddhi && <Text style={styles.vriddhiMark}>+</Text>}
-                        </Text>
-                        <Text style={styles.gregSmall}>{c.date.getDate()}</Text>
-                      </>
-                    ) : (
-                      <>
-                        <Text style={[styles.dayNum, isToday && styles.dayNumToday]}>{c.date.getDate()}</Text>
-                        {special ? (
-                          <MoonPhase size={15} illumination={c.illum} waxing={c.isShukla} glow={false} />
-                        ) : (
-                          <Text style={styles.tithiTiny}>
-                            {c.isShukla ? 'S' : 'K'}
-                            {c.tithiNum}
-                            {c.vriddhi && <Text style={styles.vriddhiMark}>+</Text>}
-                          </Text>
-                        )}
-                      </>
-                    )}
-                    <View style={styles.dotRow}>
-                      {c.hasFestival && <View style={[styles.dot, { backgroundColor: colors.accentPink }]} />}
-                      {c.isEkadashi && <View style={[styles.dot, { backgroundColor: colors.accent }]} />}
-                    </View>
-                  </View>
-                </Pressable>
-              );
-            })}
+      <GlassCard style={{ paddingHorizontal: spacing.md }}>
+        <View style={styles.pagerClip} onLayout={onPagerLayout} collapsable={false}>
+          {pageWidth > 0 ? (
+            <GestureDetector gesture={pan}>
+              <Animated.View key={generation} style={revealStyle}>
+                {pages.map((page) => (
+                  <MonthPage
+                    key={page.page}
+                    page={page.page}
+                    width={pageWidth}
+                    position={position}
+                    active={page.page === center}
+                  >
+                    <MonthBody page={page} mode={mode} today={today} onOpenDay={openDay} onToday={jumpToday} />
+                  </MonthPage>
+                ))}
+              </Animated.View>
+            </GestureDetector>
+          ) : (
+            <MonthBody page={shown} mode={mode} today={today} onOpenDay={openDay} onToday={jumpToday} />
+          )}
+          <View pointerEvents="box-none" style={[styles.navRow, styles.navOverlay]}>
+            <Pressable onPress={() => go(-1)} hitSlop={10} style={styles.navBtn} accessibilityRole="button">
+              <Ionicons name="chevron-back" size={20} color={colors.accent} />
+            </Pressable>
+            <View pointerEvents="none" style={styles.titleHit} />
+            <Pressable onPress={() => go(1)} hitSlop={10} style={styles.navBtn} accessibilityRole="button">
+              <Ionicons name="chevron-forward" size={20} color={colors.accent} />
+            </Pressable>
           </View>
-        ))}
-        </Animated.View>
-          </GlassCard>
         </View>
-      </GestureDetector>
+      </GlassCard>
 
       {/* Legend */}
       <View style={styles.legend}>
@@ -328,7 +519,13 @@ const styles = StyleSheet.create({
   toggleText: { ...type.label, color: colors.textMuted },
   toggleTextActive: { color: colors.bg, fontWeight: '700' },
 
-  navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing.sm },
+  pagerClip: { overflow: 'hidden' },
+  pageActive: {},
+  pageSide: { position: 'absolute', top: 0, left: 0 },
+  navRow: { height: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  navOverlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2 },
+  titleHit: { flex: 1, alignItems: 'center' },
+  navSpacer: { width: 36, height: 36 },
   navBtn: {
     width: 36,
     height: 36,

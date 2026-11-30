@@ -12,23 +12,30 @@ import { ShareableCard } from '../../components/ShareableCard';
 import { GlassCard, Pill, SectionLabel } from '../../components/ui';
 import { colors, radius, spacing, type } from '../../constants/theme';
 import { useSettings } from '../../context/SettingsContext';
+import { useNow } from '../../hooks/useNow';
 import { usePanchang } from '../../hooks/usePanchang';
 import { getFestivals } from '../../lib/festivals';
-import { formatTime, formatTimeRange, longDate, relativeDay, shortDate } from '../../lib/format';
+import { formatTime, formatTimeRange, longDate, relativeDay, shortDate, startOfDay } from '../../lib/format';
 import { useI18n } from '../../lib/i18n';
-import { getNextSankranti } from '../../lib/panchang';
+import { getNextSankranti, getObservanceMoments } from '../../lib/panchang';
 
 export default function TodayScreen() {
   const router = useRouter();
   const { location } = useSettings();
   const { t } = useI18n();
-  const now = useMemo(() => new Date(), []);
+  const now = useNow();
+  const dayStart = startOfDay(now).getTime();
+  const sunrise = useMemo(
+    () => getObservanceMoments(new Date(dayStart), location.lat, location.lng).sunrise,
+    [dayStart, location.lat, location.lng],
+  );
+  const { panchang: sunrisePanchang } = usePanchang(sunrise);
   const { panchang: p, choghadiya, muhurats } = usePanchang(now);
   const greetKey = now.getHours() < 12 ? 'today.morning' : now.getHours() < 17 ? 'today.afternoon' : 'today.evening';
 
   const todaysFestivals = useMemo(
-    () => getFestivals(now, now, location.lat, location.lng),
-    [now, location.lat, location.lng],
+    () => getFestivals(sunrise, sunrise, location.lat, location.lng),
+    [sunrise, location.lat, location.lng],
   );
 
   const sankranti = useMemo(() => getNextSankranti(now), [now]);
@@ -73,9 +80,15 @@ export default function TodayScreen() {
         <View style={styles.heroGlowWrap}>
           <MoonPhase size={130} illumination={p.moon.illumination} waxing={p.moon.waxing} />
         </View>
-        <Text style={styles.heroTithi}>{p.tithi.displayName}</Text>
+        <Text style={styles.heroPaksha}>TITHI AT SUNRISE</Text>
+        <Text style={styles.heroTithi}>{sunrisePanchang.tithi.displayName}</Text>
+        <View style={styles.liveTithi}>
+          <Text style={styles.liveLabel}>CURRENT TITHI</Text>
+          <Text style={styles.liveName}>{p.paksha.name} {p.tithi.displayName}</Text>
+          {p.tithi.end && <Text style={styles.liveEnd}>Until {formatTime(p.tithi.end)} · {shortDate(p.tithi.end)}</Text>}
+        </View>
         <Text style={styles.heroPaksha}>
-          {p.paksha.name} {t('common.paksha')} · {p.masa} {t('common.maas')}
+          {sunrisePanchang.paksha.name} {t('common.paksha')} · {sunrisePanchang.masa} {t('common.maas')}
         </Text>
         <View style={styles.heroPills}>
           <Pill label={p.vara.sanskrit} tone="gold" />
@@ -303,7 +316,11 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', paddingTop: spacing.xl, paddingBottom: spacing.lg },
   heroGlowWrap: { marginBottom: spacing.sm },
   heroTithi: { ...type.hero, fontSize: 38, color: colors.text },
-  heroPaksha: { ...type.body, color: colors.textDim, marginTop: 2 },
+  heroPaksha: { ...type.body, color: colors.textDim, marginTop: 2, textAlign: 'center' },
+  liveTithi: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: 10, marginVertical: 10, borderRadius: radius.md, backgroundColor: 'rgba(245,196,81,0.07)' },
+  liveLabel: { ...type.micro, color: colors.textMuted, fontSize: 9 },
+  liveName: { ...type.title, color: colors.accent, textAlign: 'center', marginTop: 4 },
+  liveEnd: { ...type.caption, color: colors.textMuted, textAlign: 'center', marginTop: 3 },
   heroPills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center', marginTop: spacing.md },
   sunRow: {
     flexDirection: 'row',

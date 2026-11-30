@@ -11,10 +11,11 @@ import { FestivalShareCard } from '../../components/FestivalShareCard';
 import { CosmicBackground } from '../../components/CosmicBackground';
 import { colors, radius, spacing, type } from '../../constants/theme';
 import { useSettings } from '../../context/SettingsContext';
-import { getFestivalMeta, nextOccurrence } from '../../lib/festivals';
+import { getFestivalMeta } from '../../lib/festivals';
 import { FESTIVAL_GUIDE } from '../../lib/festival-guide';
-import { longDate, relativeDay } from '../../lib/format';
+import { addDays, startOfDay, longDate, relativeDay } from '../../lib/format';
 import { useI18n } from '../../lib/i18n';
+import { useFestivals } from '../../hooks/useFestivals';
 import { dateKey } from '../(tabs)/index';
 
 export default function FestivalDetail() {
@@ -22,11 +23,17 @@ export default function FestivalDetail() {
   const insets = useSafeAreaInsets();
   const { location } = useSettings();
   const { t } = useI18n();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, date } = useLocalSearchParams<{ id: string; date?: string }>();
 
   const meta = useMemo(() => getFestivalMeta(id), [id]);
   const guide = FESTIVAL_GUIDE[id] ?? {};
-  const next = useMemo(() => (meta ? nextOccurrence(id, location.lat, location.lng) : undefined), [id, meta, location.lat, location.lng]);
+  const range = useMemo(() => {
+    const selected = date ? new Date(Number(date)) : undefined;
+    const start = selected && Number.isFinite(selected.getTime()) ? startOfDay(selected) : startOfDay(new Date());
+    return { start, end: selected && Number.isFinite(selected.getTime()) ? start : addDays(start, 400) };
+  }, [date]);
+  const occurrences = useFestivals(range.start, range.end, location.lat, location.lng);
+  const next = occurrences?.find(o => o.id === id)?.date;
 
   const shotRef = useRef<View>(null);
   const [sharing, setSharing] = useState(false);

@@ -1,68 +1,44 @@
 import { Ionicons } from '@expo/vector-icons';
-import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { BlurView } from 'expo-blur';
 import { Tabs } from 'expo-router';
-import React from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, palette, radius, type } from '../../constants/theme';
+import React, { useMemo } from 'react';
+import FloatingTabBar, { TabGlyph } from '../../components/FloatingTabBar';
 import { useI18n } from '../../lib/i18n';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-const TAB_META: Record<string, { icon: IconName; activeIcon: IconName }> = {
-  index: { icon: 'sunny-outline', activeIcon: 'sunny' },
-  calendar: { icon: 'calendar-outline', activeIcon: 'calendar' },
-  festivals: { icon: 'sparkles-outline', activeIcon: 'sparkles' },
-  muhurat: { icon: 'time-outline', activeIcon: 'time' },
-  cosmos: { icon: 'planet-outline', activeIcon: 'planet' },
-  more: { icon: 'apps-outline', activeIcon: 'apps' },
+const GLYPHS: Record<string, { activeIcon: IconName; inactiveIcon: IconName }> = {
+  index: { inactiveIcon: 'sunny-outline', activeIcon: 'sunny' },
+  calendar: { inactiveIcon: 'calendar-outline', activeIcon: 'calendar' },
+  festivals: { inactiveIcon: 'sparkles-outline', activeIcon: 'sparkles' },
+  muhurat: { inactiveIcon: 'time-outline', activeIcon: 'time' },
+  cosmos: { inactiveIcon: 'planet-outline', activeIcon: 'planet' },
+  more: { inactiveIcon: 'apps-outline', activeIcon: 'apps' },
 };
 
-function CustomTabBar({ state, navigation }: BottomTabBarProps) {
-  const insets = useSafeAreaInsets();
-  const { t } = useI18n();
-
-  return (
-    <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 10) }]} pointerEvents="box-none">
-      <BlurView intensity={40} tint="dark" style={styles.bar}>
-        <View style={styles.barInner}>
-          {state.routes.map((route, index) => {
-            const meta = TAB_META[route.name];
-            if (!meta) return null;
-            const focused = state.index === index;
-
-            const onPress = () => {
-              const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-              if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
-            };
-
-            return (
-              <Pressable key={route.key} onPress={onPress} style={styles.tab} hitSlop={8}>
-                <View style={[styles.iconWrap, focused && styles.iconWrapActive]}>
-                  <Ionicons
-                    name={focused ? meta.activeIcon : meta.icon}
-                    size={21}
-                    color={focused ? colors.tabActive : colors.tabInactive}
-                  />
-                </View>
-                <Text style={[styles.label, { color: focused ? colors.tabActive : colors.tabInactive }]}>
-                  {t(`tab.${route.name}`)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </BlurView>
-    </View>
-  );
-}
-
 export default function TabsLayout() {
+  const { t } = useI18n();
+  const tabs = useMemo(() => {
+    const mapped: Record<string, TabGlyph> = {};
+    for (const name of Object.keys(GLYPHS)) {
+      mapped[name] = { ...GLYPHS[name], label: t(`tab.${name}`) };
+    }
+    return mapped;
+  }, [t]);
+
   return (
     <Tabs
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: 'transparent' } }}
-      tabBar={(props) => <CustomTabBar {...props} />}
+      screenOptions={{
+        headerShown: false,
+        sceneStyle: { backgroundColor: 'transparent' },
+        tabBarStyle: {
+          position: 'absolute',
+          backgroundColor: 'transparent',
+          borderTopWidth: 0,
+          elevation: 0,
+          shadowOpacity: 0,
+        },
+      }}
+      tabBar={(props) => <FloatingTabBar {...props} tabs={tabs} />}
     >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="calendar" />
@@ -73,53 +49,3 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: 'center',
-    paddingHorizontal: 16,
-  },
-  bar: {
-    width: '100%',
-    borderRadius: radius.xl,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(245,196,81,0.16)',
-    backgroundColor: Platform.OS === 'android' ? 'rgba(18,11,34,0.92)' : 'rgba(18,11,34,0.55)',
-  },
-  barInner: {
-    flexDirection: 'row',
-    paddingVertical: 10,
-    paddingHorizontal: 6,
-  },
-  tab: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingVertical: 4,
-  },
-  iconWrap: {
-    width: 52,
-    height: 30,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
-  iconWrapActive: {
-    backgroundColor: 'rgba(245,196,81,0.14)',
-    borderColor: 'rgba(245,196,81,0.32)',
-    shadowColor: palette.gold,
-    shadowOpacity: 0.55,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 4,
-  },
-  label: { ...type.micro, fontSize: 9.5, letterSpacing: 0.4 },
-});

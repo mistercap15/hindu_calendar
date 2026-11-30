@@ -6,6 +6,7 @@ import * as MediaLibrary from 'expo-media-library';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { UpdateStatus } from '../../components/UpdateStatus';
 import { BottomSheet } from '../../components/BottomSheet';
 import { Screen, ScreenHeader } from '../../components/Screen';
 import { GlassCard, SectionLabel } from '../../components/ui';
@@ -239,11 +240,13 @@ export default function MoreScreen() {
         <Text style={styles.rateText}>{t('more.rate')}</Text>
       </Pressable>
 
-      <Text style={styles.aboutVersion}>Panchang · Version 1.0.0</Text>
+
       <Text style={styles.disclaimer}>
         Calculations are astronomical approximations for general guidance. For ceremonies and important muhurats, please
         consult a qualified pandit and your regional panchang.
       </Text>
+
+      <UpdateStatus />
 
       <BottomSheet visible={supportOpen} onClose={() => setSupportOpen(false)} title="Support this app">
         <Text style={styles.sheetSub}>Scan the QR with any UPI app to send a contribution</Text>
