@@ -112,3 +112,15 @@ On a device, open More → App updates → Check for updates → Restart to appl
 - Runtime: `97a92dad648fb98a264c7a538daf5a115bb337c9`, matching the corrected 1.1.0 APK.
 - TypeScript, lint, and all 12 tests passed before publish. EAS accepted the Android bundle.
 - Floating gold tab highlight stays inside its own icon slot. Calendar months follow the finger, without the empty previous/next circles.
+
+## Production OTA — 1 December 2026
+
+- Android update UUID: `01a22df9-2cdb-79d3-afe8-fd26308702c9`.
+- Update group: `2a363a29-eca1-4096-81b9-e75f1e8895e7`.
+- Release: https://expo.dev/accounts/khilanpatel15/projects/Hindu_Calendar/updates/2a363a29-eca1-4096-81b9-e75f1e8895e7
+- Channel/branch: `production`.
+- Message: Floating tab bar and calendar month swipe.
+- Commit: `4167e916138a1a938997939ffc6862a97dcc34fe`.
+- Runtime: `97a92dad648fb98a264c7a538daf5a115bb337c9`, matching the installed 1.1.0 APK.
+- Same JS bundle as the preview update `01a22df4-32ec-7444-af11-fce6e6e9dc92`. The production APK does not receive the preview channel.
+- Production delivery endpoint returned HTTP 200 with this UUID, runtime, and `branchname="production"`.
